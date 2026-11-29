@@ -30,7 +30,7 @@ h1 { font-family: "Bricolage Grotesque", "IBM Plex Sans", system-ui, sans-serif;
 .card h2 { font-family: "Bricolage Grotesque", "IBM Plex Sans", system-ui, sans-serif; font-weight: 600; font-size: 18px; margin: 0 0 2px; }
 .card .lvl { font-size: 11px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); margin: 0 0 4px; }
 .card .meta { color: var(--ink-2); margin: 0 0 10px; font-size: 13px; }
-.grid2 { display: grid; grid-template-columns: minmax(0, 1fr) minmax(280px, 360px); gap: 14px 24px; align-items: start; }
+.grid2 { display: grid; grid-template-columns: minmax(0, 1fr) minmax(300px, 420px); gap: 14px 24px; align-items: start; }
 @media (max-width: 900px) { .grid2 { grid-template-columns: minmax(0, 1fr); } }
 .chart { position: relative; }
 .chart + .chart { margin-top: 14px; }
@@ -48,9 +48,10 @@ svg { display: block; width: 100%; height: auto; font-family: inherit; }
 .segm.dim { opacity: 0.18; }
 .segm.lift { filter: brightness(1.12); }
 .hatch rect { pointer-events: none; }
-.legend-table { width: 100%; border-collapse: collapse; font-size: 12.5px; font-variant-numeric: tabular-nums; }
+.legend-table { width: 100%; border-collapse: collapse; font-size: 12px; font-variant-numeric: tabular-nums; table-layout: fixed; }
+.legend-table col.cn { width: 50%; } .legend-table col.cv { width: 22%; } .legend-table col.cs { width: 14%; } .legend-table col.cd { width: 14%; }
 .legend-table th, .legend-table td { padding: 4px 6px; border-bottom: 1px solid var(--grid); text-align: right; vertical-align: top; white-space: nowrap; }
-.legend-table td.n { white-space: normal; width: 100%; }
+.legend-table td.n { white-space: normal; }
 .legend-table th { color: var(--muted); font-weight: 600; font-size: 11px; letter-spacing: 0.04em; text-transform: uppercase; }
 .legend-table td.n, .legend-table th.n { text-align: left; }
 .legend-table tr.row { cursor: pointer; }
@@ -58,7 +59,7 @@ svg { display: block; width: 100%; height: auto; font-family: inherit; }
 .legend-table tr.sel td { background: color-mix(in oklab, var(--ink) 10%, transparent); }
 .legend-table .sw { display: inline-block; width: 11px; height: 11px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; box-shadow: inset 0 0 0 1px var(--ring); }
 .legend-table .code { color: var(--muted); margin-right: 5px; }
-.legend-table .nm { overflow-wrap: anywhere; }
+.legend-table .nm { overflow-wrap: break-word; hyphens: auto; }
 .legend-table .neg { color: #b71824; }
 .tbl-wrap { max-height: 560px; overflow: auto; border: 1px solid var(--grid); border-radius: 8px; }
 .tbl-wrap thead th { position: sticky; top: 0; background: var(--surface); }
@@ -86,7 +87,7 @@ svg { display: block; width: 100%; height: auto; font-family: inherit; }
   <header>
     <div>
       <h1>Landeshaushalt NRW Drilldown</h1>
-      <p class="sub">Vom Gesamthaushalt bis zum einzelnen Titel: Einzelplan → Kapitel → Titelgruppe → Titel, 2013 bis 2027, jeweils die zuletzt beschlossene Fassung. Klick auf einen Balken oder eine Tabellenzeile öffnet die nächste Ebene darunter.</p>
+      <p class="sub">Vom Gesamthaushalt bis zum einzelnen Titel: Einzelplan → Kapitel → Titelgruppe → Titel, 2013 bis 2027, jeweils die zuletzt beschlossene Fassung. Alle Beträge in Millionen Euro. Klick auf einen Balken oder eine Tabellenzeile öffnet die nächste Ebene darunter.</p>
     </div>
     <div class="seg" role="group" aria-label="Einnahmen oder Ausgaben">
       <button type="button" id="kind-A" aria-pressed="true">Ausgaben</button>
@@ -111,7 +112,7 @@ svg { display: block; width: 100%; height: auto; font-family: inherit; }
   const isDark = () => window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches;
   const de = (v, d) => v.toLocaleString("de-DE", { minimumFractionDigits: d, maximumFractionDigits: d });
   const eur = v => de(v, 0) + " €";
-  const unitFor = max => max >= 2e9 ? { div: 1e9, u: "Mrd. €", d: 1 } : max >= 2e6 ? { div: 1e6, u: "Mio. €", d: 1 } : { div: 1e3, u: "Tsd. €", d: 0 };
+  const unitFor = () => ({ div: 1e6, u: "Mio. €", d: 1 });   // one unit everywhere: millions of euro
   const fmtU = (v, U, d) => de(v / U.div, d == null ? U.d : d);
   const pct = v => de(v, 1) + " %";
   const signed = (v, f) => (v < 0 ? "−" : "+") + f(Math.abs(v));
@@ -182,7 +183,8 @@ svg { display: block; width: 100%; height: auto; font-family: inherit; }
     const pos = Y.map((_, i) => series.reduce((a, s) => a + Math.max(0, s.vals[i] || 0), 0));
     const neg = Y.map((_, i) => series.reduce((a, s) => a + Math.min(0, s.vals[i] || 0), 0));
     const top0 = Math.max(0, ...pos), bot0 = Math.min(0, ...neg);
-    const step = niceStep((top0 - bot0) || 1), top = Math.ceil(top0 / step) * step || step, bot = Math.floor(bot0 / step) * step;
+    const step = niceStep((top0 - bot0) || 1), top = Math.ceil(top0 / step) * step || step;
+    const bot = bot0 < -0.3 * step ? Math.floor(bot0 / step) * step : (bot0 < 0 ? bot0 * 1.3 : 0);   // tiny negatives get a sliver, not a whole tick
     const U = unitFor(Math.max(top, -bot));
     const yS = v => m.t + (top - v) / (top - bot) * ph;
     const svg = el("svg", { viewBox: `0 0 ${W} ${H}`, role: "img", "aria-label": opts.aria }, container);
@@ -191,7 +193,7 @@ svg { display: block; width: 100%; height: auto; font-family: inherit; }
     const pat = el("pattern", { id: pid, width: 6, height: 6, patternUnits: "userSpaceOnUse", patternTransform: "rotate(45)" }, defs);
     el("rect", { width: 2, height: 6, fill: "var(--hatch)" }, pat);
     const grid = el("g", { class: "grid" }, svg), ticks = el("g", { class: "tick" }, svg);
-    for (let v = bot; v <= top + 1e-9; v += step) {
+    for (let v = Math.ceil(bot / step) * step; v <= top + 1e-9; v += step) {
       if (Math.abs(v) > 1e-9) el("line", { x1: m.l, x2: W - m.r, y1: yS(v), y2: yS(v) }, grid);
       el("text", { x: m.l - 8, y: yS(v) + 4, "text-anchor": "end" }, ticks).textContent = (opts.signed && v > 0 ? "+" : "") + fmtU(v, U, Number.isInteger(v / U.div) ? 0 : U.d);
     }
@@ -216,7 +218,7 @@ svg { display: block; width: 100%; height: auto; font-family: inherit; }
         if (opts.onHover) { r.addEventListener("pointerenter", () => opts.onHover(s.code)); r.addEventListener("pointerleave", () => opts.onHover(null)); }
       }
       if (D.editionLabel[y] === "Entwurf") { const hg = el("g", { class: "hatch" }, bars); el("rect", { x, y: yS(ps), width: barW, height: Math.max(0, yS(ns) - yS(ps)), fill: `url(#${pid})` }, hg); }
-      if (ps !== 0 || ns !== 0) el("text", { class: "total", x: x + barW / 2, y: yS(ps) - 6, "text-anchor": "middle" }, svg).textContent = (opts.signed ? signed(net, v => fmtU(v, U)) : fmtU(net, U));
+      if (ps !== 0 || ns !== 0) el("text", { class: "total", x: x + barW / 2, y: yS(ps) - 6, "text-anchor": "middle" }, svg).textContent = (opts.signed ? signed(net, v => fmtU(v, U, 0)) : fmtU(net, U, 0));
     });
     el("line", { class: "baseline", x1: m.l, x2: W - m.r, y1: yS(0), y2: yS(0) }, svg);
     xLabels(svg, H - m.b);
@@ -284,8 +286,9 @@ svg { display: block; width: 100%; height: auto; font-family: inherit; }
     // table of all categories
     h("p", "ct", `Alle ${LEVEL_TITLE[level]}, sortiert nach Größe`, right);
     const wrapT = h("div", "tbl-wrap", null, right), tbl = h("table", "legend-table", null, wrapT);
+    const cg = h("colgroup", null, null, tbl); ["cn", "cv", "cs", "cd"].forEach(c => h("col", c, null, cg));
     const thead = tbl.createTHead(), hr = thead.insertRow();
-    [["", "n"], [`${Y[Y.length - 1]} ${D.editionLabel[Y[Y.length - 1]]}`, ""], ["Anteil", ""], [`zu ${Y[Y.length - 2]}`, ""]].forEach(([t, cls]) => { const th = document.createElement("th"); th.textContent = t; th.className = cls; hr.appendChild(th); });
+    [["", "n"], [`${Y[Y.length - 1]} ${D.editionLabel[Y[Y.length - 1]]}, Mio. €`, ""], ["Anteil", ""], [`zu ${Y[Y.length - 2]}`, ""]].forEach(([t, cls]) => { const th = document.createElement("th"); th.textContent = t; th.className = cls; hr.appendChild(th); });
     const tb = tbl.createTBody(); const Ul = unitFor(Math.max(1, ...cats.map(c => Math.abs(c.vals[Y.length - 1] || 0))));
     [...cats].sort((a, b) => Math.abs(b.vals[Y.length - 1] || 0) - Math.abs(a.vals[Y.length - 1] || 0)).forEach(c => { const idx = cats.indexOf(c);
       const tr = tb.insertRow(); tr.className = "row"; tr.dataset.code = c.code; tr.tabIndex = 0;

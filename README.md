@@ -2,9 +2,9 @@
 
 Archive of the official state budgets of North Rhine-Westphalia (*Haushaltspläne des Landes NRW*),
 2002 to the 2027 draft, with a combined CSV of all Rohdaten 2013–2027, name tables, and a static
-explorer site. As of November 2026 the site has two pages: v01, expenditure per Einzelplan with a
-government timeline, and v02, the drill-down from the whole budget to the single Titel for revenue
-and expenditure.
+explorer site. As of November 2026 the site has three pages: v01, expenditure per Einzelplan with a
+government timeline; v02, the drill-down from the whole budget to the single Titel for revenue and
+expenditure; v03, the same with every level visible at once.
 
 ## Goal
 
@@ -30,8 +30,8 @@ of the Global Burden of Disease data built with the same intent.
 | `data/haushaltsplan_rohdaten_2013-2027.csv` | All 30 Rohdaten sheets stacked, zero-padded codes, one row per edition and Titel |
 | `data/code_lists/` | `kapitel_names.csv` per year with a `source` column, `kapitel_names_overrides.csv` for hand-checked names, `titelgruppe_names.csv` from the 2026 PDF |
 | `scripts/` | Crawler, downloader, PDF merger, CSV combiner, name scrapers, `build_v02_data.py`, and `build_chart.py` with its inputs for v01 |
-| `docs/` | GitHub Pages root: `index.html` lists versions, `v01.html` is generated, `v02.html` is source and reads `data/v02.json`. Published copy of v01: https://claude.ai/artifact/FgKBvki6B4sbafex7YBYoA |
-| `GBD_TAKEAWAYS.md`, `PLAN_v02.md` | Design playbook; design record of v02 with its decisions |
+| `docs/` | GitHub Pages root: `index.html` lists versions, `v01.html` is generated, `v02.html` and `v03.html` are source and read `data/v02.json`. Published copy of v01: https://claude.ai/artifact/FgKBvki6B4sbafex7YBYoA |
+| `GBD_TAKEAWAYS.md`, `PLAN_v02.md`, `PLAN_history.md` | Design playbook; design record of v02; proposal for extending the data back in time |
 
 ## Getting started
 
@@ -105,8 +105,13 @@ Choices made so far:
 - v01 colours Einzelpläne by policy family with grey for everything that is not a ministry; colour follows the
   number, never the rank. Below Einzelplan, v02 colours by size within a section.
 - v02 shows the twelve largest categories as segments plus "Übrige", lists all in the table, skips the
-  Titelgruppe level where a Kapitel has none, and keeps the path in the URL hash so views can be shared.
-- `docs/data/v02.json` holds one record per Titel with a value per year and null where the Titel is absent.
+  Titelgruppe level where a Kapitel has none, keeps the path in the URL hash so views can be shared, and
+  states every amount in Mio. € so no unit changes between levels.
+- v03 keeps all four level sections on the page: unfiltered they show the whole budget split at that level,
+  keyed by the full code path, so Kapitel, Titelgruppen and Titel of different parents can sit side by side;
+  a selection highlights its own level and filters only the levels below.
+- `docs/data/v02.json` holds one record per Titel with a value per year and null where the Titel is absent;
+  v02 and v03 share it.
 - Explorer versions stay side by side as `docs/vNN.html`; `v01.html` is generated from a template, `v02.html` is source.
 
 ## Next steps, candidates in rough order

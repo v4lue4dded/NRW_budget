@@ -3,7 +3,7 @@
 ## Start here
 - `README.md`: Goal, then Layout and Key concepts (hierarchy, economic classification, CSV columns, what an edition is).
 - `GBD_TAKEAWAYS.md` before designing any pipeline or page; it is the agreed design playbook.
-- `scripts/combine_rohdaten.py` defines the CSV schema; `scripts/build_v02_data.py` the explorer's data file; `docs/v02.html` is the explorer (plain JS, no build step); `scripts/chart_template.html` is v01.
+- `scripts/combine_rohdaten.py` defines the CSV schema; `scripts/build_v02_data.py` the explorer's data file; `docs/v02.html` and `docs/v03.html` are the explorers (plain JS, no build step; v03 was derived from v02 and differs in the navigation part only); `scripts/chart_template.html` is v01.
 
 ## Commands
 - Re-download, resumable: `python3 scripts/download.py core|rest_nogesamt|rest data/haushaltsplan`
@@ -43,4 +43,4 @@
 - CSV: for every edition, revenue (Gruppe < 400) equals expenditure (Gruppe ≥ 400); totals 2025 = 105,461,288,300 € and 2026 = 112,322,208,500 € match the Haushaltsgesetz.
 - Downloads: `file` reports a PDF or Composite Document for every file; no `.part` files remain.
 - Pages: syntax check passes; open at about 1400 px and screenshot; year labels must not collide; browser console shows no errors.
-- v02: drill one path to the single Titel and check that every section's total equals the clicked segment above it; the sum over all Einzelpläne equals the v01 totals.
+- v02 and v03: drill one path to the single Titel and check that every section's total equals the clicked segment above it; the sum over all Einzelpläne equals the v01 totals. In v03 also check that unfiltered lower levels sum to the whole budget.
