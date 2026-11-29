@@ -29,10 +29,12 @@ and year-over-year change. No drill-down, no revenue view, no name tables yet.
 |---|---|
 | `data/haushaltsplan/<edition>/` | One directory per edition (`2013`, `2015_Nachtrag_2`, `2027_Entwurf`): official full PDF (2012 on), Rohdaten `.xls` plus an `.xlsx` copy (2013 on), per-Kapitel PDFs and a locally merged `*_zusammengefuegt.pdf` where no official full PDF exists |
 | `data/haushaltsplan/manifest.json`, `urls.txt` | Every file URL found on the portal, output of the crawler |
+| `data/code_lists/` | `kapitel_names.csv`: Kapitel names per year 2013–2027 from the portal, with PDF-bookmark and nearest-year fallbacks and a `source` column; `kapitel_names_overrides.csv`: hand-checked names for the rest |
 | `data/haushaltsplan_rohdaten_2013-2027.csv` | All 30 Rohdaten sheets stacked, zero-padded codes, one row per edition and Titel |
+| `PLAN_v02.md` | Proposal for the drill-down explorer, with open questions |
 | `GBD_TAKEAWAYS.md` | Design playbook: structure and principles of the earlier GBD explorer mapped onto the budget data |
-| `scripts/` | `crawl.py`, `download.py`, `merge_chapters.py`, `combine_rohdaten.py`, `build_chart.py` with its inputs `chart_template.html`, `chart_data.json`, `palette_final.json` |
-| `charts/einzelplan_ausgaben.html` | Generated page: spending per Einzelplan and year, government timeline, year-over-year change. Published copy: https://claude.ai/artifact/FgKBvki6B4sbafex7YBYoA |
+| `scripts/` | `crawl.py`, `download.py`, `merge_chapters.py`, `combine_rohdaten.py`, `scrape_kapitel_names.py`, `build_chart.py` with its inputs `chart_template.html`, `chart_data.json`, `palette_final.json` |
+| `docs/` | GitHub Pages root. `index.html` is the landing page listing versions; `v01.html` is the generated chart page: spending per Einzelplan and year, government timeline, year-over-year change. Published copy: https://claude.ai/artifact/FgKBvki6B4sbafex7YBYoA |
 
 ## Getting started
 
@@ -61,8 +63,12 @@ python3 scripts/download.py rest_nogesamt data/haushaltsplan       # per-Kapitel
 python3 scripts/merge_chapters.py data/haushaltsplan/2002          # one bookmarked PDF from the Kapitel PDFs
 for f in data/haushaltsplan/*/*.xls; do soffice --headless --convert-to xlsx --outdir "$(dirname "$f")" "$f"; done
 python3 scripts/combine_rohdaten.py                                # -> data/haushaltsplan_rohdaten_2013-2027.csv
-python3 scripts/build_chart.py scripts/chart_data.json scripts/palette_final.json charts/einzelplan_ausgaben.html
+python3 scripts/scrape_kapitel_names.py                            # -> data/code_lists/kapitel_names.csv
+python3 scripts/build_chart.py scripts/chart_data.json scripts/palette_final.json docs/v01.html
 ```
+
+Publishing: `docs/` is laid out for GitHub Pages. In the repository settings choose Pages → Deploy from a
+branch → `main` and folder `/docs`; `docs/.nojekyll` keeps GitHub from preprocessing the page.
 
 ## Key concepts
 
@@ -74,6 +80,8 @@ python3 scripts/build_chart.py scripts/chart_data.json scripts/palette_final.jso
 - CSV columns: `edition, jahr, nachtrag, fassung, letzte_fassung, einzelplan, kapitel, gruppe, zaehlnummer, funktion,
   titel, titelgruppe, ansatz_jahr, ansatz_vorjahr, ist_vorvorjahr, verpflichtungsermaechtigung, zweckbestimmung`.
   Codes are zero-padded strings; load them as text or the leading zeros vanish.
+- Names: the Rohdaten have no names except the Titel text. Einzelplan names per year are in `scripts/chart_data.json`,
+  Kapitel names per year in `data/code_lists/kapitel_names.csv`; about a third of Kapitel change name over the years.
 - Einzelplan numbers are stable, their scope is not: 15 was Gesundheit until 2016 and is Landwirtschaft since 2022;
   09 (Bauen/Verkehr) exists only until 2021; 08 (Heimat, Kommunales, Bau) only from 2017. Names per year are in
   `scripts/chart_data.json`.
@@ -107,7 +115,7 @@ Choices made so far:
 
 Picked one at a time at the start of a session, never pre-built. Each must be usable on its own.
 
-1. Name tables: Kapitel, Gruppe and Funktion names per year, as versioned CSV; the Rohdaten carry only codes.
+1. Name tables: Kapitel done (`data/code_lists/`); Gruppe and Funktion names still open. The Rohdaten carry only codes.
 2. Basis table edition × Titel with `present` flags and the plausibility checks from the playbook.
 3. Explorer v1: linked tables Einzelplan → Kapitel → Titel with Gruppe and Funktion beside them, two years
    and the change, revenue and expenditure, as one static page.

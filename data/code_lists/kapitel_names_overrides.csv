@@ -1,0 +1,6 @@
+jahr,einzelplan,kapitel,name,source
+2017,08,030,Bauangelegenheiten des Einzelplans und baupolitische Ziele,matched:2017 09 030 jaccard 1.00
+2017,08,035,Gleichstellung von Frauen und Männern,matched:2018_Nachtrag_1 08 300 jaccard 0.89
+2017,08,040,Angelegenheiten des Bauwesens,matched:2017 09 040 jaccard 1.00
+2017,08,050,Förderung des Wohnungsbaus,matched:2017 09 050 jaccard 1.00
+2017,08,530,Schloß Augustusburg und Schloß Falkenlust in Brühl,matched:2017 09 530 jaccard 0.98

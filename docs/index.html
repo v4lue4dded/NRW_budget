@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NRW Landeshaushalt Explorer</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,600&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<style>
+:root { color-scheme: light; --page: #f1f3f5; --surface: #fafbfc; --ink: #15181b; --ink-2: #4b5259; --muted: #7d858d; --grid: #e3e6e9; --accent: #0d53af; }
+@media (prefers-color-scheme: dark) { :root { color-scheme: dark; --page: #0e1012; --surface: #17191c; --ink: #f2f4f6; --ink-2: #b7bec5; --muted: #8b9299; --grid: #2a2e33; --accent: #4d97de; } }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--page); color: var(--ink); font-family: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif; font-size: 15px; line-height: 1.5; }
+.wrap { max-width: 760px; margin: 0 auto; padding-block: 40px 56px; padding-inline: 20px; }
+h1 { font-family: "Bricolage Grotesque", "IBM Plex Sans", system-ui, sans-serif; font-weight: 600; font-size: clamp(26px, 4vw, 36px); line-height: 1.1; letter-spacing: -0.01em; margin: 0 0 10px; text-wrap: balance; }
+.lead { color: var(--ink-2); margin: 0 0 28px; max-width: 62ch; }
+h2 { font-size: 12px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); margin: 0 0 10px; }
+ol { list-style: none; padding: 0; margin: 0; display: grid; gap: 10px; }
+li a { display: grid; grid-template-columns: 56px minmax(0, 1fr) auto; gap: 14px; align-items: baseline; background: var(--surface); border: 1px solid var(--grid); border-radius: 10px; padding: 14px 16px; color: inherit; text-decoration: none; }
+li a:hover, li a:focus-visible { border-color: var(--accent); outline: none; }
+.v { font-family: "Bricolage Grotesque", "IBM Plex Sans", sans-serif; font-weight: 600; font-size: 20px; font-variant-numeric: tabular-nums; }
+.t { font-weight: 600; }
+.d { color: var(--ink-2); font-size: 14px; margin-top: 2px; }
+.date { color: var(--muted); font-size: 13px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.foot { color: var(--muted); font-size: 13px; margin-top: 32px; max-width: 70ch; }
+@media (max-width: 480px) { li a { grid-template-columns: 48px minmax(0, 1fr); } .date { grid-column: 2; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>NRW Landeshaushalt Explorer</h1>
+  <p class="lead">Jede Summe im Haushalt des Landes Nordrhein-Westfalen nachschlagen, aufschlüsseln und über die Jahre verfolgen. Die Seiten unten sind Entwicklungsstände; jede bleibt erreichbar, neue kommen oben dazu.</p>
+  <h2>Versionen</h2>
+  <ol id="versions"></ol>
+  <p class="foot">Quelle: Haushaltspläne des Landes NRW, Rohdaten des Ministeriums der Finanzen (<a href="https://www.haushalt.fm.nrw.de/" style="color:inherit">haushalt.fm.nrw.de</a>). Amtliches Werk, lizenzfrei.</p>
+</div>
+<script>
+  // newest first; add a version by adding one entry
+  const VERSIONS = [
+    { v: "v01", file: "v01.html", date: "2026-11", title: "Ausgaben je Einzelplan 2013–2027",
+      desc: "Gestapelte Balken je Jahr, Landesregierung als Zeitleiste, Veränderung gegenüber dem Vorjahr. Nur Ausgaben, keine Aufschlüsselung unterhalb der Einzelpläne." },
+  ];
+  const ol = document.getElementById("versions");
+  for (const x of VERSIONS) {
+    const li = document.createElement("li"), a = document.createElement("a"); a.href = x.file;
+    const v = document.createElement("span"); v.className = "v"; v.textContent = x.v;
+    const mid = document.createElement("span"); const t = document.createElement("div"); t.className = "t"; t.textContent = x.title;
+    const d = document.createElement("div"); d.className = "d"; d.textContent = x.desc; mid.append(t, d);
+    const dt = document.createElement("span"); dt.className = "date"; dt.textContent = x.date;
+    a.append(v, mid, dt); li.appendChild(a); ol.appendChild(li);
+  }
+</script>
+</body>
+</html>
