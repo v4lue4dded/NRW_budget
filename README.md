@@ -1,10 +1,27 @@
-# NRW Landeshaushalt – Haushaltspläne 2002 bis 2027
+# NRW Landeshaushalt – Daten und Explorer
 
-Archive of the official state budgets of North Rhine-Westphalia (*Haushaltspläne des Landes NRW*) as
-published by the Ministerium der Finanzen: every edition from 2002 to the 2027 draft, including all
-supplementary budgets (*Nachträge*), as PDF and XLS/XLSX, plus one combined CSV (2013–2027) and an
-interactive chart of spending per ministry. For anyone analysing NRW state spending over time, human
-or agent. State as of November 2026: download complete, CSV validated, chart published.
+## Goal
+
+One simple website that lets a member of the Landtag NRW, a journalist or a citizen become an expert
+on the NRW state budget: look up any sum in the budget in full detail, see what it is made of, and see
+how it got there over time. Concretely:
+
+- **Drill down on click**: Gesamthaushalt → Einzelplan → Kapitel → Titel, and the same selection sliced
+  by Gruppe (economic kind) and Funktion (purpose). Both revenue and expenditure.
+- **History as context**: every sum at two chosen years and the change between them, and for a single
+  Titel the trail Plan → Nachtrag → Ist across editions.
+- **Later, maybe**: other Bundesländer beside NRW for comparison. Not before the NRW part is useful.
+
+Working discipline: the goal is deliberately large, so each session builds the **smallest next step
+that is useful on its own**, verifies it, and stops. No one-shot build, no infrastructure before the
+step that needs it. The design playbook is `GBD_TAKEAWAYS.md`, distilled from an earlier explorer of
+the Global Burden of Disease data built with the same intent.
+
+## Where we are (as of November 2026)
+
+Foundation only: every official budget edition 2002–2027 archived as PDF and XLS, one combined CSV
+of all Rohdaten 2013–2027, and a first chart of expenditure per Einzelplan with a government timeline
+and year-over-year change. No drill-down, no revenue view, no name tables yet.
 
 ## Layout
 
@@ -13,6 +30,7 @@ or agent. State as of November 2026: download complete, CSV validated, chart pub
 | `data/haushaltsplan/<edition>/` | One directory per edition (`2013`, `2015_Nachtrag_2`, `2027_Entwurf`): official full PDF (2012 on), Rohdaten `.xls` plus an `.xlsx` copy (2013 on), per-Kapitel PDFs and a locally merged `*_zusammengefuegt.pdf` where no official full PDF exists |
 | `data/haushaltsplan/manifest.json`, `urls.txt` | Every file URL found on the portal, output of the crawler |
 | `data/haushaltsplan_rohdaten_2013-2027.csv` | All 30 Rohdaten sheets stacked, zero-padded codes, one row per edition and Titel |
+| `GBD_TAKEAWAYS.md` | Design playbook: structure and principles of the earlier GBD explorer mapped onto the budget data |
 | `scripts/` | `crawl.py`, `download.py`, `merge_chapters.py`, `combine_rohdaten.py`, `build_chart.py` with its inputs `chart_template.html`, `chart_data.json`, `palette_final.json` |
 | `charts/einzelplan_ausgaben.html` | Generated page: spending per Einzelplan and year, government timeline, year-over-year change. Published copy: https://claude.ai/artifact/FgKBvki6B4sbafex7YBYoA |
 
@@ -67,14 +85,38 @@ python3 scripts/build_chart.py scripts/chart_data.json scripts/palette_final.jso
 
 ## Decisions
 
+Design principles adopted from the GBD explorer (details and rationale in `GBD_TAKEAWAYS.md`):
+
+- Sums first, ratios last: store additive Euro amounts per Titel and edition; shares, changes and per-capita values
+  are computed at display time from sums, never stored or summed.
+- A complete basis: edition × Titel, with 0 and a `present` flag where a Titel does not exist, so "disappeared"
+  and "zero" stay distinguishable and every sum is comparable.
+- Hierarchies are derived columns of one leaf column, each checked n:1; the hierarchies must partition the data.
+- Two years side by side as the core interaction; linked tables where a selection filters everything else.
+- A static site, no server; one contract file read by both pipeline and page; hard assertions instead of silent fixes.
+
+Choices made so far:
+
 - Downloaded files keep the portal's names, including the uppercase `.PDF` of 2003–2006, for traceability.
 - Per-Kapitel PDFs are merged into one bookmarked PDF only where no official full PDF exists.
 - The chart shows expenditure (Gruppe ≥ 400) of each year's last edition, coloured by policy family with grey for
   everything that is not a ministry; colour follows the Einzelplan number, never the rank.
 - The chart page is generated from `scripts/chart_template.html`; the HTML in `charts/` is never edited by hand.
 
+## Next steps, candidates in rough order
+
+Picked one at a time at the start of a session, never pre-built. Each must be usable on its own.
+
+1. Name tables: Kapitel, Gruppe and Funktion names per year, as versioned CSV; the Rohdaten carry only codes.
+2. Basis table edition × Titel with `present` flags and the plausibility checks from the playbook.
+3. Explorer v1: linked tables Einzelplan → Kapitel → Titel with Gruppe and Funktion beside them, two years
+   and the change, revenue and expenditure, as one static page.
+4. Time trail per Titel: Plan, Nachträge, next year's `ansatz_vorjahr`, `ist_vorvorjahr` two years later.
+5. Haushaltsrechnungen (actuals) and, much later, other Bundesländer.
+
 ## Known gaps (as of November 2026)
 
+- The chart shows expenditure only; revenue exists in the CSV but has no view yet.
 - `scripts/chart_data.json` and `scripts/palette_final.json` came from one-off scripts outside the repo. Rebuilding
   them means re-aggregating expenditure per year and Einzelplan from `letzte_fassung` rows and re-reading the
   Einzelplan names from each year's `hp.html`.

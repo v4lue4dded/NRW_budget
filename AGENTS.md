@@ -1,7 +1,8 @@
 # Working in this repo
 
 ## Start here
-- `README.md`: Layout, then Key concepts (hierarchy, CSV columns, what an edition is).
+- `README.md`: Goal and Where we are first, then Layout and Key concepts (hierarchy, CSV columns, what an edition is).
+- `GBD_TAKEAWAYS.md` before designing any pipeline or page; it is the agreed design playbook.
 - `scripts/combine_rohdaten.py` defines the CSV schema; `scripts/chart_template.html` holds all chart logic.
 
 ## Commands
@@ -28,6 +29,7 @@
 - `~$*.xlsx` files are Excel lock files from a sheet the user has open; ignore them.
 
 ## Do not
+- Overshoot. Build the smallest next step from README "Next steps" that is useful alone, verify it, stop. No scaffolding for later steps, no new infrastructure (database, build system, framework) before the step that needs it; ask first.
 - Add, delete or regenerate files under `data/` without asking; downloads are large and slow.
 - Hand-edit `charts/einzelplan_ausgaben.html`.
 - Change which colour an Einzelplan has; colour follows the number so readers can learn it.
