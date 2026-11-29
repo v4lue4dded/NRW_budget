@@ -42,7 +42,8 @@ button.ctl:focus-visible, .legend button:focus-visible, .seg:focus-visible { out
 svg { display: block; width: 100%; height: auto; font-family: inherit; }
 .tick text, .ylabel { fill: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums; }
 .xlab { fill: var(--ink-2); font-size: 12.5px; font-weight: 500; font-variant-numeric: tabular-nums; }
-.xnote { fill: var(--muted); font-size: 11px; }
+.xnote { fill: var(--muted); font-size: 9px; }
+.xed { fill: var(--ink-2); font-size: 9px; }
 .tl-lab { fill: var(--ink); font-size: 12px; font-weight: 600; }
 .tl-sub { fill: var(--ink-2); font-size: 11.5px; }
 .tl-note { fill: var(--muted); font-size: 11px; }
@@ -61,6 +62,7 @@ svg { display: block; width: 100%; height: auto; font-family: inherit; }
 .ct { font-family: "Bricolage Grotesque", "IBM Plex Sans", system-ui, sans-serif; font-weight: 600; font-size: 17px; margin: 4px 0 2px; }
 .ct + .cs, .chart + .ct { margin-top: 22px; }
 .cs { color: var(--ink-2); font-size: 13px; margin: 0 0 6px; max-width: 70ch; }
+.tl-cap { font-size: 12px; color: var(--muted); margin-top: -4px; }
 .legend h2 { font-size: 11px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); margin: 14px 0 4px; }
 .legend h2:first-child { margin-top: 2px; }
 .legend button { display: grid; grid-template-columns: 14px 24px minmax(0, 1fr); align-items: center; gap: 8px; width: 100%; text-align: left; font: inherit; font-size: 13px; color: var(--ink); background: none; border: 0; border-radius: 6px; padding: 4px 6px; cursor: pointer; line-height: 1.25; }
@@ -92,7 +94,7 @@ td .sw { display: inline-block; width: 10px; height: 10px; border-radius: 3px; m
   <header>
     <div>
       <h1>Landeshaushalt NRW nach Einzelplänen</h1>
-      <p class="sub">Ausgaben des Landes Nordrhein-Westfalen je Einzelplan, 2013 bis 2027, in Milliarden Euro. Jedes Jahr zeigt die zuletzt beschlossene Fassung (inklusive Nachtragshaushalte); 2027 ist der Regierungsentwurf.</p>
+      <p class="sub">Ausgaben des Landes Nordrhein-Westfalen je Einzelplan, 2013 bis 2027, in Milliarden Euro. Jedes Jahr zeigt die zuletzt beschlossene Fassung; unter dem Jahr stehen die Fassung und die Koalition, die sie beschlossen hat. 2027 ist der Regierungsentwurf.</p>
     </div>
     <div class="controls">
       <button class="ctl" id="btn-table" aria-pressed="false" aria-controls="table-panel">Tabelle</button>
@@ -105,6 +107,7 @@ td .sw { display: inline-block; width: 10px; height: 10px; border-radius: 3px; m
         <div class="chart" id="chart"></div>
         <h2 class="ct">Landesregierung</h2>
         <div class="chart" id="timeline"></div>
+        <p class="cs tl-cap">Obere und untere Streifen: die beiden Koalitionsparteien. Senkrechte Striche: Landtagswahlen 2017, 2022 und, gestrichelt, 2027 (Termin offen). Schraffiert: nach der Wahl 2027 offen.</p>
         <h2 class="ct">Veränderung gegenüber dem Vorjahr</h2>
         <p class="cs">Zuwächse stapeln sich über der Nulllinie, Rückgänge darunter; die Zahl über dem Balken ist die Veränderung des Gesamthaushalts. Ressortzuschnitte wurden 2017 und 2022 neu geordnet, dort sind große Sprünge einzelner Einzelpläne zum Teil Verlagerungen.</p>
         <div class="chart" id="chart2"></div>
@@ -132,7 +135,7 @@ td .sw { display: inline-block; width: 10px; height: 10px; border-radius: 3px; m
   const nameIn = (y, ep) => (D.names[y] && D.names[y][ep]) || D.latestName[ep];
 
   // ---- geometry ----
-  const W = 900, H = 520, m = { t: 28, r: 16, b: 46, l: 54 };
+  const W = 900, H = 548, m = { t: 28, r: 16, b: 74, l: 54 };
   const pw = W - m.l - m.r, ph = H - m.t - m.b;
   const maxTotal = Math.max(...years.map(y => D.totals[y]));
   const yMax = Math.ceil(maxTotal / 20e9) * 20e9;
@@ -141,6 +144,11 @@ td .sw { display: inline-block; width: 10px; height: 10px; border-radius: 3px; m
   const xS = i => m.l + band * i + (band - barW) / 2;
 
   const svgNS = "http://www.w3.org/2000/svg";
+  function xLabels(svg, cx, baseY, y) {
+    const xl = el("text", { class: "xlab", x: cx, y: baseY + 18, "text-anchor": "middle" }, svg); xl.textContent = y;
+    const e = el("text", { class: "xed", x: cx, y: baseY + 32, "text-anchor": "middle" }, svg); e.textContent = D.editionLabel[y];
+    const pr = el("text", { class: "xnote", x: cx, y: baseY + 45, "text-anchor": "middle" }, svg); pr.textContent = D.passedBy[y];
+  }
   const el = (n, a, parent) => { const e = document.createElementNS(svgNS, n); for (const k in a) e.setAttribute(k, a[k]); if (parent) parent.appendChild(e); return e; };
   const chart = document.getElementById("chart");
   const svg = el("svg", { viewBox: `0 0 ${W} ${H}`, role: "img", "aria-label": "Gestapeltes Balkendiagramm der Ausgaben je Einzelplan und Jahr" }, chart);
@@ -177,8 +185,7 @@ td .sw { display: inline-block; width: 10px; height: 10px; border-radius: 3px; m
       el("rect", { x, y: topY, width: barW, height: yS(0) - topY, fill: "url(#hatch)" }, hg);
     }
     const tt = el("text", { class: "total", x: x + barW / 2, y: topY - 7, "text-anchor": "middle" }, svg); tt.textContent = fmtBn1(total);
-    const xl = el("text", { class: "xlab", x: x + barW / 2, y: yS(0) + 18, "text-anchor": "middle" }, svg); xl.textContent = y;
-    if (D.editions[y] && D.editions[y].endsWith("Entwurf")) { const n = el("text", { class: "xnote", x: x + barW / 2, y: yS(0) + 32, "text-anchor": "middle" }, svg); n.textContent = "Entwurf"; }
+    xLabels(svg, x + barW / 2, yS(0), y);
   });
 
   // ---- chart 2: change vs previous year, diverging stack ----
@@ -190,7 +197,7 @@ td .sw { display: inline-block; width: 10px; height: 10px; border-radius: 3px; m
   const dMax = Math.max(...dyears.map(posSum)), dMin = Math.min(...dyears.map(negSum));
   const dStep = (dMax - dMin) > 12e9 ? 2e9 : 1e9;
   const dTop = Math.ceil(dMax / dStep) * dStep, dBot = Math.floor(dMin / dStep) * dStep;
-  const H2 = 420, ph2 = H2 - m.t - m.b;
+  const H2 = 448, ph2 = H2 - m.t - m.b;
   const yS2 = v => m.t + (dTop - v) / (dTop - dBot) * ph2;
   const xS2 = i => xS(years.indexOf(dyears[i]));
   const svg2 = el("svg", { viewBox: `0 0 ${W} ${H2}`, role: "img", "aria-label": "Gestapeltes Balkendiagramm der Veränderung je Einzelplan gegenüber dem Vorjahr" }, chart2);
@@ -220,9 +227,8 @@ td .sw { display: inline-block; width: 10px; height: 10px; border-radius: 3px; m
     }
     if (D.editions[y] && D.editions[y].endsWith("Entwurf")) { const hg = el("g", { class: "hatch" }, bars2); el("rect", { x, y: yS2(ps), width: barW, height: yS2(ns) - yS2(ps), fill: "url(#hatch2)" }, hg); }
     const tt = el("text", { class: "total", x: x + barW / 2, y: yS2(ps) - 7, "text-anchor": "middle" }, svg2); tt.textContent = (net >= 0 ? "+" : "−") + fmtBn1(Math.abs(net));
-    const xl = el("text", { class: "xlab", x: x + barW / 2, y: H2 - m.b + 18, "text-anchor": "middle" }, svg2); xl.textContent = y;
-    if (i === 0) { const x0 = el("text", { class: "xlab", x: xS(0) + barW / 2, y: H2 - m.b + 18, "text-anchor": "middle" }, svg2); x0.textContent = years[0]; const n0 = el("text", { class: "xnote", x: xS(0) + barW / 2, y: H2 - m.b + 32, "text-anchor": "middle" }, svg2); n0.textContent = "kein Vorjahr"; }
-    if (D.editions[y] && D.editions[y].endsWith("Entwurf")) { const n = el("text", { class: "xnote", x: x + barW / 2, y: H2 - m.b + 32, "text-anchor": "middle" }, svg2); n.textContent = "Entwurf"; }
+    xLabels(svg2, x + barW / 2, H2 - m.b, y);
+    if (i === 0) xLabels(svg2, xS(0) + barW / 2, H2 - m.b, years[0]);
   });
   el("line", { class: "baseline", x1: m.l, x2: W - m.r, y1: yS2(0), y2: yS2(0) }, svg2);
 
@@ -244,7 +250,7 @@ td .sw { display: inline-block; width: 10px; height: 10px; border-radius: 3px; m
     return m.l + band * (yr - y0 + (d - start) / (end - start)); };
   const dde = iso => new Date(iso + "T00:00:00Z").toLocaleDateString("de-DE", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
   const TL = document.getElementById("timeline");
-  const HT = 92, sy = 30, sh = 16;
+  const HT = 90, sy = 30, sh = 16;
   const svgT = el("svg", { viewBox: `0 0 ${W} ${HT}`, role: "img", "aria-label": "Zeitleiste der Landesregierungen und Koalitionen" }, TL);
   const defsT = el("defs", {}, svgT);
   const patT = el("pattern", { id: "hatch-tl", width: 6, height: 6, patternUnits: "userSpaceOnUse", patternTransform: "rotate(45)" }, defsT);
@@ -271,7 +277,6 @@ td .sw { display: inline-block; width: 10px; height: 10px; border-radius: 3px; m
     const lab = el("text", { class: "tl-sub", x: (x1 + x2) / 2, y: my + 16, "text-anchor": "middle" }, g); lab.textContent = (x2 - x1 > 70 ? "MP " : "") + p.short;
     const t = el("title", {}, g); t.textContent = `Ministerpräsident${p.name.includes("Kraft") ? "in" : ""} ${p.name}, ${dde(p.from)} bis ${p.to === "2027-12-31" ? "heute" : dde(p.to)}`;
   });
-  const tn = el("text", { class: "tl-note", x: W - m.r, y: HT - 4, "text-anchor": "end" }, svgT); tn.textContent = "Striche: Landtagswahlen · schraffiert: nach der Wahl 2027 offen";
 
   // ---- tooltip ----
   const tips = new Map();
@@ -290,11 +295,13 @@ td .sw { display: inline-block; width: 10px; height: 10px; border-radius: 3px; m
       v1.textContent = (d >= 0 ? "+" : "−") + fmtBn(Math.abs(d)) + " Mrd. €"; tip.append(v1, k);
       tip.appendChild(row(`${y} gegenüber ${years[yi - 1]}: `, prev ? (d >= 0 ? "+" : "−") + fmtPct(Math.abs(100 * (v / prev - 1))) : (v ? "neu" : "entfällt")));
       tip.appendChild(row(`Ansatz ${y}: `, fmtBn(v) + " Mrd. €", `, ${years[yi - 1]}: ${fmtBn(prev)} Mrd. €`));
+      tip.appendChild(row("Fassung: ", `${D.editionLabel[y] === "Plan" ? "Haushaltsplan" : D.editionLabel[y]} ${y}`, `, ${D.passedByLong[y]}`));
     } else {
       v1.textContent = fmtBn(v) + " Mrd. €"; tip.append(v1, k);
       tip.appendChild(row(y + ": ", fmtPct(100 * v / total), ` von ${fmtBn(total)} Mrd. €`));
       if (prev) { const d = 100 * (v / prev - 1); tip.appendChild(row("gegenüber " + years[yi - 1] + ": ", (d >= 0 ? "+" : "−") + fmtPct(Math.abs(d)))); }
       else if (yi > 0) { const r2 = document.createElement("div"); r2.className = "r"; r2.textContent = "in " + years[yi - 1] + " nicht vorhanden"; tip.appendChild(r2); }
+      tip.appendChild(row("Fassung: ", `${D.editionLabel[y] === "Plan" ? "Haushaltsplan" : D.editionLabel[y]} ${y}`, `, ${D.passedByLong[y]}`));
     }
     tip.hidden = false;
     const chart = host;
