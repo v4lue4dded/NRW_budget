@@ -1,0 +1,376 @@
+<title>Landeshaushalt NRW nach Einzelplänen</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,600&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<style>
+:root {
+  color-scheme: light;
+  --page: #f1f3f5; --surface: #fafbfc; --ink: #15181b; --ink-2: #4b5259; --muted: #7d858d;
+  --grid: #e3e6e9; --axis: #c5cacf; --ring: rgba(21,24,27,0.12); --tip-bg: #ffffff; --accent: #0d53af;
+  --hatch: rgba(250,251,252,0.55);
+  --p-cdu: #111111; --p-spd: #e3000f; --p-gruene: #46962b; --p-fdp: #ffed00;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --page: #0e1012; --surface: #17191c; --ink: #f2f4f6; --ink-2: #b7bec5; --muted: #8b9299;
+    --grid: #2a2e33; --axis: #3b4147; --ring: rgba(255,255,255,0.12); --tip-bg: #22262a; --accent: #4d97de;
+    --hatch: rgba(23,25,28,0.55);
+    --p-cdu: #5a6066; --p-spd: #ff3b47; --p-gruene: #5db43a; --p-fdp: #ffe600;
+  }
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --page: #0e1012; --surface: #17191c; --ink: #f2f4f6; --ink-2: #b7bec5; --muted: #8b9299;
+  --grid: #2a2e33; --axis: #3b4147; --ring: rgba(255,255,255,0.12); --tip-bg: #22262a; --accent: #4d97de;
+  --hatch: rgba(23,25,28,0.55);
+  --p-cdu: #5a6066; --p-spd: #ff3b47; --p-gruene: #5db43a; --p-fdp: #ffe600;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--page); color: var(--ink); font-family: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif; font-size: 14px; line-height: 1.45; }
+.wrap { max-width: 1240px; margin: 0 auto; padding-block: 28px 40px; padding-inline: 20px; }
+header { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 12px 32px; margin-bottom: 18px; }
+h1 { font-family: "Bricolage Grotesque", "IBM Plex Sans", system-ui, sans-serif; font-weight: 600; font-size: clamp(24px, 3.2vw, 34px); line-height: 1.1; margin: 0 0 6px; letter-spacing: -0.01em; text-wrap: balance; }
+.sub { color: var(--ink-2); max-width: 62ch; margin: 0; }
+.controls { display: flex; gap: 8px; flex-wrap: wrap; }
+button.ctl { font: inherit; font-weight: 500; color: var(--ink); background: var(--surface); border: 1px solid var(--axis); border-radius: 6px; padding: 6px 12px; cursor: pointer; }
+button.ctl[aria-pressed="true"] { background: var(--ink); color: var(--surface); border-color: var(--ink); }
+button.ctl:focus-visible, .legend button:focus-visible, .seg:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.card { background: var(--surface); border: 1px solid var(--grid); border-radius: 10px; padding: 18px 18px 14px; }
+.layout { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 18px 28px; align-items: start; }
+@media (max-width: 860px) { .layout { grid-template-columns: minmax(0, 1fr); } }
+.chart { position: relative; }
+svg { display: block; width: 100%; height: auto; font-family: inherit; }
+.tick text, .ylabel { fill: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums; }
+.xlab { fill: var(--ink-2); font-size: 12.5px; font-weight: 500; font-variant-numeric: tabular-nums; }
+.xnote { fill: var(--muted); font-size: 11px; }
+.tl-lab { fill: var(--ink); font-size: 12px; font-weight: 600; }
+.tl-sub { fill: var(--ink-2); font-size: 11.5px; }
+.tl-note { fill: var(--muted); font-size: 11px; }
+.tl-ring { fill: none; stroke: var(--ring); stroke-width: 1; }
+.tl-tick { stroke: var(--ink); stroke-width: 1.5; }
+.tl-open rect { fill: url(#hatch-tl); }
+.total { fill: var(--ink); font-size: 12px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.grid line { stroke: var(--grid); stroke-width: 1; }
+.baseline { stroke: var(--axis); stroke-width: 1; }
+.seg { stroke: var(--surface); stroke-width: 2; paint-order: stroke; transition: opacity .15s ease; cursor: default; }
+.seg.dim { opacity: 0.18; }
+.seg.lift { filter: brightness(1.12); }
+.hatch rect { pointer-events: none; }
+.legend { display: flex; flex-direction: column; gap: 2px; position: sticky; top: 12px; }
+.charts { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.ct { font-family: "Bricolage Grotesque", "IBM Plex Sans", system-ui, sans-serif; font-weight: 600; font-size: 17px; margin: 4px 0 2px; }
+.ct + .cs, .chart + .ct { margin-top: 22px; }
+.cs { color: var(--ink-2); font-size: 13px; margin: 0 0 6px; max-width: 70ch; }
+.legend h2 { font-size: 11px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); margin: 14px 0 4px; }
+.legend h2:first-child { margin-top: 2px; }
+.legend button { display: grid; grid-template-columns: 14px 24px minmax(0, 1fr); align-items: center; gap: 8px; width: 100%; text-align: left; font: inherit; font-size: 13px; color: var(--ink); background: none; border: 0; border-radius: 6px; padding: 4px 6px; cursor: pointer; line-height: 1.25; }
+.legend button:hover { background: color-mix(in oklab, var(--ink) 6%, transparent); }
+.legend button[aria-pressed="true"] { background: color-mix(in oklab, var(--ink) 10%, transparent); }
+.legend .sw { width: 14px; height: 14px; border-radius: 4px; box-shadow: inset 0 0 0 1px var(--ring); }
+.legend .no { color: var(--muted); font-variant-numeric: tabular-nums; }
+.legend .nm { overflow-wrap: anywhere; }
+.legend.dimmed button:not([aria-pressed="true"]):not(:hover) { opacity: 0.45; }
+.tip { position: absolute; pointer-events: none; background: var(--tip-bg); color: var(--ink); border: 1px solid var(--grid); border-radius: 8px; padding: 10px 12px; box-shadow: 0 6px 24px rgba(0,0,0,0.14); min-width: 220px; max-width: 320px; z-index: 5; font-size: 13px; }
+.tip[hidden] { display: none; }
+.tip .v { font-size: 18px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.tip .k { display: flex; align-items: center; gap: 8px; color: var(--ink-2); margin-top: 2px; }
+.tip .k i { width: 14px; height: 3px; border-radius: 2px; display: inline-block; }
+.tip .r { color: var(--ink-2); margin-top: 6px; font-variant-numeric: tabular-nums; }
+.tip .r b { color: var(--ink); font-weight: 600; }
+.foot { color: var(--muted); font-size: 12px; margin: 14px 0 0; max-width: 90ch; }
+.foot a { color: inherit; }
+.tablewrap { overflow-x: auto; margin-top: 4px; }
+table { border-collapse: collapse; width: 100%; font-size: 12.5px; font-variant-numeric: tabular-nums; }
+th, td { padding: 5px 8px; border-bottom: 1px solid var(--grid); text-align: right; white-space: nowrap; }
+th:first-child, td:first-child { text-align: left; position: sticky; left: 0; background: var(--surface); }
+thead th { color: var(--ink-2); font-weight: 600; border-bottom: 1px solid var(--axis); }
+tfoot td { font-weight: 600; border-top: 1px solid var(--axis); }
+td .sw { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; box-shadow: inset 0 0 0 1px var(--ring); }
+@media (prefers-reduced-motion: reduce) { .seg { transition: none; } }
+</style>
+<div class="wrap">
+  <header>
+    <div>
+      <h1>Landeshaushalt NRW nach Einzelplänen</h1>
+      <p class="sub">Ausgaben des Landes Nordrhein-Westfalen je Einzelplan, 2013 bis 2027, in Milliarden Euro. Jedes Jahr zeigt die zuletzt beschlossene Fassung (inklusive Nachtragshaushalte); 2027 ist der Regierungsentwurf.</p>
+    </div>
+    <div class="controls">
+      <button class="ctl" id="btn-table" aria-pressed="false" aria-controls="table-panel">Tabelle</button>
+    </div>
+  </header>
+  <div class="card">
+    <div class="layout">
+      <div class="charts">
+        <h2 class="ct">Ausgaben je Einzelplan</h2>
+        <div class="chart" id="chart"></div>
+        <h2 class="ct">Landesregierung</h2>
+        <div class="chart" id="timeline"></div>
+        <h2 class="ct">Veränderung gegenüber dem Vorjahr</h2>
+        <p class="cs">Zuwächse stapeln sich über der Nulllinie, Rückgänge darunter; die Zahl über dem Balken ist die Veränderung des Gesamthaushalts. Ressortzuschnitte wurden 2017 und 2022 neu geordnet, dort sind große Sprünge einzelner Einzelpläne zum Teil Verlagerungen.</p>
+        <div class="chart" id="chart2"></div>
+      </div>
+      <nav class="legend" id="legend" aria-label="Einzelpläne"></nav>
+    </div>
+    <div class="tablewrap" id="table-panel" hidden></div>
+    <p class="foot">Quelle: Haushaltspläne des Landes NRW, Rohdaten des Ministeriums der Finanzen (<a href="https://www.haushalt.fm.nrw.de/" target="_blank" rel="noopener">haushalt.fm.nrw.de</a>), Ausgabetitel (Gruppierungsnummern 4 bis 9) je Einzelplan. Grau steht für Bereiche, die kein Fachministerium sind: Allgemeine Finanzverwaltung, Landesrechnungshof und Verfassungsgerichtshof. Die Nummern der Einzelpläne bleiben gleich, ihre Zuschnitte ändern sich mit den Kabinetten; der Tooltip nennt die Bezeichnung des jeweiligen Jahres. Legende anklicken, um einen Einzelplan hervorzuheben.</p>
+  </div>
+</div>
+<script>
+(function () {
+  const P = {"data": {"years": [2013, 2014, 2015, 2016, 2017, 2018, 2019, 2020, 2021, 2022, 2023, 2024, 2025, 2026, 2027], "editions": {"2013": "2013_Nachtrag_1", "2014": "2014_Nachtrag_1", "2015": "2015_Nachtrag_4", "2016": "2016_Nachtrag_2", "2017": "2017_Nachtrag_1", "2018": "2018_Nachtrag_1", "2019": "2019", "2020": "2020_Nachtrag_2", "2021": "2021_Nachtrag_1", "2022": "2022_Nachtrag_1", "2023": "2023", "2024": "2024_Nachtrag_1", "2025": "2025", "2026": "2026", "2027": "2027_Entwurf"}, "order": ["20", "05", "06", "11", "07", "03", "04", "10", "15", "08", "09", "12", "14", "01", "02", "16", "13"], "families": [["Parlament, Regierungszentrale, Rechnungshof, Verfassungsgericht", ["13", "16", "02", "01"]], ["Wirtschaft", ["14"]], ["Finanzministerium", ["12"]], ["Bauen, Kommunales und Verkehr", ["09", "08"]], ["Umwelt, Landwirtschaft, Gesundheit (bis 2016)", ["15", "10"]], ["Inneres und Justiz", ["04", "03"]], ["Arbeit, Soziales und Familie", ["07", "11"]], ["Schule, Wissenschaft und Kultur", ["06", "05"]], ["Allgemeine Finanzverwaltung", ["20"]]], "latestName": {"20": "Allgemeine Finanzverwaltung", "05": "Ministerium für Schule und Bildung", "06": "Ministerium für Kultur und Wissenschaft", "11": "Ministerium für Arbeit, Gesundheit und Soziales", "07": "Ministerium für Kinder, Jugend, Familie, Gleichstellung, Flucht und Integration", "03": "Ministerium des Innern", "04": "Ministerium der Justiz", "10": "Ministerium für Umwelt, Naturschutz und Verkehr", "15": "Ministerium für Landwirtschaft und Verbraucherschutz", "08": "Ministerium für Heimat, Kommunales, Bau und Digitalisierung", "09": "Ministerium für Verkehr", "12": "Ministerium der Finanzen", "14": "Ministerium für Wirtschaft, Industrie, Klimaschutz und Energie", "01": "Landtag", "02": "Ministerpräsident", "16": "Verfassungsgerichtshof", "13": "Landesrechnungshof"}, "names": {"2013": {"20": "Allgemeine Finanzverwaltung", "05": "Ministerium für Schule und Weiterbildung", "06": "Ministerium für Innovation, Wissenschaft und Forschung", "11": "Ministerium für Arbeit, Integration und Soziales", "07": "Ministerium für Familie, Kinder, Jugend, Kultur und Sport", "03": "Ministerium für Inneres und Kommunales", "04": "Justizministerium", "10": "Ministerium für Klimaschutz, Umwelt, Landwirtschaft, Natur- und Verbraucherschutz", "15": "Ministerium für Gesundheit, Emanzipation, Pflege und Alter", "09": "Ministerium für Bauen, Wohnen, Stadtentwicklung und Verkehr", "12": "Finanzministerium", "14": "Ministerium für Wirtschaft, Energie, Industrie, Mittelstand und Handwerk", "01": "Landtag", "02": "Ministerpräsidentin", "13": "Landesrechnungshof"}, "2014": {"20": "Allgemeine Finanzverwaltung", "05": "Ministerium für Schule und Weiterbildung", "06": "Ministerium für Innovation, Wissenschaft und Forschung", "11": "Ministerium für Arbeit, Integration und Soziales", "07": "Ministerium für Familie, Kinder, Jugend, Kultur und Sport", "03": "Ministerium für Inneres und Kommunales", "04": "Justizministerium", "10": "Ministerium für Klimaschutz, Umwelt, Landwirtschaft, Natur- und Verbraucherschutz", "15": "Ministerium für Gesundheit, Emanzipation, Pflege und Alter", "09": "Ministerium für Bauen, Wohnen, Stadtentwicklung und Verkehr", "12": "Finanzministerium", "14": "Ministerium für Wirtschaft, Energie, Industrie, Mittelstand und Handwerk", "01": "Landtag", "02": "Ministerpräsidentin", "13": "Landesrechnungshof"}, "2015": {"20": "Allgemeine Finanzverwaltung", "05": "Ministerium für Schule und Weiterbildung", "06": "Ministerium für Innovation, Wissenschaft und Forschung", "11": "Ministerium für Arbeit, Integration und Soziales", "07": "Ministerium für Familie, Kinder, Jugend, Kultur und Sport", "03": "Ministerium für Inneres und Kommunales", "04": "Justizministerium", "10": "Ministerium für Klimaschutz, Umwelt, Landwirtschaft, Natur- und Verbraucherschutz", "15": "Ministerium für Gesundheit, Emanzipation, Pflege und Alter", "09": "Ministerium für Bauen, Wohnen, Stadtentwicklung und Verkehr", "12": "Finanzministerium", "14": "Ministerium für Wirtschaft, Energie, Industrie, Mittelstand und Handwerk", "01": "Landtag", "02": "Ministerpräsidentin", "13": "Landesrechnungshof"}, "2016": {"20": "Allgemeine Finanzverwaltung", "05": "Ministerium für Schule und Weiterbildung", "06": "Ministerium für Innovation, Wissenschaft und Forschung", "11": "Ministerium für Arbeit, Integration und Soziales", "07": "Ministerium für Familie, Kinder, Jugend, Kultur und Sport", "03": "Ministerium für Inneres und Kommunales", "04": "Justizministerium", "10": "Ministerium für Klimaschutz, Umwelt, Landwirtschaft, Natur- und Verbraucherschutz", "15": "Ministerium für Gesundheit, Emanzipation, Pflege und Alter", "09": "Ministerium für Bauen, Wohnen, Stadtentwicklung und Verkehr", "12": "Finanzministerium", "14": "Ministerium für Wirtschaft, Energie, Industrie, Mittelstand und Handwerk", "01": "Landtag", "02": "Ministerpräsidentin", "16": "Verfassungsgerichtshof", "13": "Landesrechnungshof"}, "2017": {"20": "Allgemeine Finanzverwaltung", "05": "Ministerium für Schule und Bildung", "06": "Ministerium für Kultur und Wissenschaft", "11": "Ministerium für Arbeit, Gesundheit und Soziales", "07": "Ministerium für Kinder, Familie, Flüchtlinge und Integration", "03": "Ministerium des Innern", "04": "Ministerium der Justiz", "10": "Ministerium für Umwelt, Landwirtschaft, Natur- und Verbraucherschutz", "15": "Ministerium für Gesundheit, Emanzipation, Pflege und Alter", "08": "Ministerium für Heimat, Kommunales, Bau und Gleichstellung", "09": "Ministerium für Verkehr", "12": "Ministerium der Finanzen", "14": "Ministerium für Wirtschaft, Innovation, Digitalisierung und Energie", "01": "Landtag", "02": "Ministerpräsident", "16": "Verfassungsgerichtshof", "13": "Landesrechnungshof"}, "2018": {"20": "Allgemeine Finanzverwaltung", "05": "Ministerium für Schule und Bildung", "06": "Ministerium für Kultur und Wissenschaft", "11": "Ministerium für Arbeit, Gesundheit und Soziales", "07": "Ministerium für Kinder, Familie, Flüchtlinge und Integration", "03": "Ministerium des Innern", "04": "Ministerium der Justiz", "10": "Ministerium für Umwelt, Landwirtschaft, Natur- und Verbraucherschutz", "08": "Ministerium für Heimat, Kommunales, Bau und Gleichstellung", "09": "Ministerium für Verkehr", "12": "Ministerium der Finanzen", "14": "Ministerium für Wirtschaft, Innovation, Digitalisierung und Energie", "01": "Landtag", "02": "Ministerpräsident", "16": "Verfassungsgerichtshof", "13": "Landesrechnungshof"}, "2019": {"20": "Allgemeine Finanzverwaltung", "05": "Ministerium für Schule und Bildung", "06": "Ministerium für Kultur und Wissenschaft", "11": "Ministerium für Arbeit, Gesundheit und Soziales", "07": "Ministerium für Kinder, Familie, Flüchtlinge und Integration", "03": "Ministerium des Innern", "04": "Ministerium der Justiz", "10": "Ministerium für Umwelt, Landwirtschaft, Natur- und Verbraucherschutz", "08": "Ministerium für Heimat, Kommunales, Bau und Gleichstellung", "09": "Ministerium für Verkehr", "12": "Ministerium der Finanzen", "14": "Ministerium für Wirtschaft, Innovation, Digitalisierung und Energie", "01": "Landtag", "02": "Ministerpräsident", "16": "Verfassungsgerichtshof", "13": "Landesrechnungshof"}, "2020": {"20": "Allgemeine Finanzverwaltung", "05": "Ministerium für Schule und Bildung", "06": "Ministerium für Kultur und Wissenschaft", "11": "Ministerium für Arbeit, Gesundheit und Soziales", "07": "Ministerium für Kinder, Familie, Flüchtlinge und Integration", "03": "Ministerium des Innern", "04": "Ministerium der Justiz", "10": "Ministerium für Umwelt, Landwirtschaft, Natur- und Verbraucherschutz", "08": "Ministerium für Heimat, Kommunales, Bau und Gleichstellung", "09": "Ministerium für Verkehr", "12": "Ministerium der Finanzen", "14": "Ministerium für Wirtschaft, Innovation, Digitalisierung und Energie", "01": "Landtag", "02": "Ministerpräsident", "16": "Verfassungsgerichtshof", "13": "Landesrechnungshof"}, "2021": {"20": "Allgemeine Finanzverwaltung", "05": "Ministerium für Schule und Bildung", "06": "Ministerium für Kultur und Wissenschaft", "11": "Ministerium für Arbeit, Gesundheit und Soziales", "07": "Ministerium für Kinder, Familie, Flüchtlinge und Integration", "03": "Ministerium des Innern", "04": "Ministerium der Justiz", "10": "Ministerium für Umwelt, Landwirtschaft, Natur- und Verbraucherschutz", "08": "Ministerium für Heimat, Kommunales, Bau und Gleichstellung", "09": "Ministerium für Verkehr", "12": "Ministerium der Finanzen", "14": "Ministerium für Wirtschaft, Innovation, Digitalisierung und Energie", "01": "Landtag", "02": "Ministerpräsident", "16": "Verfassungsgerichtshof", "13": "Landesrechnungshof"}, "2022": {"20": "Allgemeine Finanzverwaltung", "05": "Ministerium für Schule und Bildung", "06": "Ministerium für Kultur und Wissenschaft", "11": "Ministerium für Arbeit, Gesundheit und Soziales", "07": "Ministerium für Kinder, Jugend, Familie, Gleichstellung, Flucht und Integration", "03": "Ministerium des Innern", "04": "Ministerium der Justiz", "10": "Ministerium für Umwelt, Naturschutz und Verkehr", "15": "Ministerium für Landwirtschaft und Verbraucherschutz", "08": "Ministerium für Heimat, Kommunales, Bau und Digitalisierung", "09": "Ministerium für Verkehr", "12": "Ministerium der Finanzen", "14": "Ministerium für Wirtschaft, Industrie, Klimaschutz und Energie", "01": "Landtag", "02": "Ministerpräsident", "16": "Verfassungsgerichtshof", "13": "Landesrechnungshof"}, "2023": {"20": "Allgemeine Finanzverwaltung", "05": "Ministerium für Schule und Bildung", "06": "Ministerium für Kultur und Wissenschaft", "11": "Ministerium für Arbeit, Gesundheit und Soziales", "07": "Ministerium für Kinder, Jugend, Familie, Gleichstellung, Flucht und Integration", "03": "Ministerium des Innern", "04": "Ministerium der Justiz", "10": "Ministerium für Umwelt, Naturschutz und Verkehr", "15": "Ministerium für Landwirtschaft und Verbraucherschutz", "08": "Ministerium für Heimat, Kommunales, Bau und Digitalisierung", "12": "Ministerium der Finanzen", "14": "Ministerium für Wirtschaft, Industrie, Klimaschutz und Energie", "01": "Landtag", "02": "Ministerpräsident", "16": "Verfassungsgerichtshof", "13": "Landesrechnungshof"}, "2024": {"20": "Allgemeine Finanzverwaltung", "05": "Ministerium für Schule und Bildung", "06": "Ministerium für Kultur und Wissenschaft", "11": "Ministerium für Arbeit, Gesundheit und Soziales", "07": "Ministerium für Kinder, Jugend, Familie, Gleichstellung, Flucht und Integration", "03": "Ministerium des Innern", "04": "Ministerium der Justiz", "10": "Ministerium für Umwelt, Naturschutz und Verkehr", "15": "Ministerium für Landwirtschaft und Verbraucherschutz", "08": "Ministerium für Heimat, Kommunales, Bau und Digitalisierung", "12": "Ministerium der Finanzen", "14": "Ministerium für Wirtschaft, Industrie, Klimaschutz und Energie", "01": "Landtag", "02": "Ministerpräsident", "16": "Verfassungsgerichtshof", "13": "Landesrechnungshof"}, "2025": {"20": "Allgemeine Finanzverwaltung", "05": "Ministerium für Schule und Bildung", "06": "Ministerium für Kultur und Wissenschaft", "11": "Ministerium für Arbeit, Gesundheit und Soziales", "07": "Ministerium für Kinder, Jugend, Familie, Gleichstellung, Flucht und Integration", "03": "Ministerium des Innern", "04": "Ministerium der Justiz", "10": "Ministerium für Umwelt, Naturschutz und Verkehr", "15": "Ministerium für Landwirtschaft und Verbraucherschutz", "08": "Ministerium für Heimat, Kommunales, Bau und Digitalisierung", "12": "Ministerium der Finanzen", "14": "Ministerium für Wirtschaft, Industrie, Klimaschutz und Energie", "01": "Landtag", "02": "Ministerpräsident", "16": "Verfassungsgerichtshof", "13": "Landesrechnungshof"}, "2026": {"20": "Allgemeine Finanzverwaltung", "05": "Ministerium für Schule und Bildung", "06": "Ministerium für Kultur und Wissenschaft", "11": "Ministerium für Arbeit, Gesundheit und Soziales", "07": "Ministerium für Kinder, Jugend, Familie, Gleichstellung, Flucht und Integration", "03": "Ministerium des Innern", "04": "Ministerium der Justiz", "10": "Ministerium für Umwelt, Naturschutz und Verkehr", "15": "Ministerium für Landwirtschaft und Verbraucherschutz", "08": "Ministerium für Heimat, Kommunales, Bau und Digitalisierung", "12": "Ministerium der Finanzen", "14": "Ministerium für Wirtschaft, Industrie, Klimaschutz und Energie", "01": "Landtag", "02": "Ministerpräsident", "16": "Verfassungsgerichtshof", "13": "Landesrechnungshof"}, "2027": {"20": "Allgemeine Finanzverwaltung", "05": "Ministerium für Schule und Bildung", "06": "Ministerium für Kultur und Wissenschaft", "11": "Ministerium für Arbeit, Gesundheit und Soziales", "07": "Ministerium für Kinder, Jugend, Familie, Gleichstellung, Flucht und Integration", "03": "Ministerium des Innern", "04": "Ministerium der Justiz", "10": "Ministerium für Umwelt, Naturschutz und Verkehr", "15": "Ministerium für Landwirtschaft und Verbraucherschutz", "08": "Ministerium für Heimat, Kommunales, Bau und Digitalisierung", "12": "Ministerium der Finanzen", "14": "Ministerium für Wirtschaft, Industrie, Klimaschutz und Energie", "01": "Landtag", "02": "Ministerpräsident", "16": "Verfassungsgerichtshof", "13": "Landesrechnungshof"}}, "values": {"2013": {"20": 15481254500, "05": 15132075300, "06": 7411819000, "11": 3178046800, "07": 2656606100, "03": 4844827600, "04": 3666166100, "10": 917970200, "15": 973274900, "08": 0, "09": 3110609100, "12": 1988706000, "14": 796800200, "01": 122104900, "02": 119299500, "16": 0, "13": 39970600}, "2014": {"20": 15639319000, "05": 15605415100, "06": 7890813100, "11": 3593647500, "07": 2907229300, "03": 5066435100, "04": 3796955000, "10": 925967800, "15": 993258500, "08": 0, "09": 3032701500, "12": 2053338200, "14": 760785200, "01": 123604600, "02": 120469700, "16": 0, "13": 40515900}, "2015": {"20": 16369909200, "05": 16261650500, "06": 7779344400, "11": 3922881500, "07": 3023846400, "03": 6691481800, "04": 3883922100, "10": 946322900, "15": 1029572000, "08": 0, "09": 3135409200, "12": 2108242300, "14": 825898200, "01": 126171600, "02": 121398000, "16": 0, "13": 41257100}, "2016": {"20": 14968116300, "05": 17289230100, "06": 8249241700, "11": 4235164500, "07": 3628145000, "03": 8861951100, "04": 4045589900, "10": 1017414500, "15": 1083984200, "08": 0, "09": 3489016100, "12": 2213482400, "14": 569114100, "01": 135041600, "02": 123225700, "16": 58000, "13": 41306400}, "2017": {"20": 15202100100, "05": 17776209900, "06": 8767280300, "11": 6007153500, "07": 7265477200, "03": 5379354300, "04": 4150913500, "10": 1037318800, "15": 0, "08": 1209632100, "09": 2488134100, "12": 3159013200, "14": 1121017800, "01": 134573800, "02": 188489800, "16": 73800, "13": 44854400}, "2018": {"20": 16847247300, "05": 18005111100, "06": 8732185300, "11": 6080543700, "07": 6201530100, "03": 5556968000, "04": 4277334100, "10": 1013498400, "15": 0, "08": 1239344000, "09": 2765559200, "12": 2345541900, "14": 1305003000, "01": 150161300, "02": 215104700, "16": 105700, "13": 45265200}, "2019": {"20": 17010643900, "05": 18766765100, "06": 9208713300, "11": 6394102100, "07": 6523973200, "03": 5851873300, "04": 4468836100, "10": 1053958000, "15": 0, "08": 1277019000, "09": 2868841900, "12": 2460261500, "14": 1586192700, "01": 153672800, "02": 257239300, "16": 200100, "13": 46650600}, "2020": {"20": 16432229200, "05": 20000139600, "06": 9613033000, "11": 6428554700, "07": 6521745100, "03": 6202739200, "04": 4724317600, "10": 1077653700, "15": 0, "08": 1445366600, "09": 2938996600, "12": 2676877000, "14": 1553418200, "01": 168391300, "02": 329330500, "16": 737100, "13": 49770400}, "2021": {"20": 16708325700, "05": 20454463400, "06": 9672481600, "11": 7664878100, "07": 7115258700, "03": 6417734400, "04": 4960986200, "10": 1197942500, "15": 0, "08": 1476864800, "09": 3008710200, "12": 2803203700, "14": 2036632000, "01": 186058000, "02": 363169400, "16": 1077100, "13": 49652700}, "2022": {"20": 16823607400, "05": 20939741100, "06": 9992079900, "11": 8243240200, "07": 8099491500, "03": 6747172700, "04": 5037347100, "10": 4139105900, "15": 599932300, "08": 1994566000, "09": 0, "12": 2828530600, "14": 2247896600, "01": 235072800, "02": 441180900, "16": 2999200, "13": 50575300}, "2023": {"20": 19495752100, "05": 21860286500, "06": 10287202500, "11": 8910435000, "07": 7899148400, "03": 7034195600, "04": 5244676000, "10": 4930759000, "15": 785332000, "08": 2952172500, "09": 0, "12": 2913698500, "14": 1861997500, "01": 203189100, "02": 292064200, "16": 2418200, "13": 53441200}, "2024": {"20": 25146906900, "05": 22346262700, "06": 10640035500, "11": 8999419500, "07": 9088171700, "03": 7109476200, "04": 5238102200, "10": 5101443300, "15": 761104800, "08": 3054184200, "09": 0, "12": 2926990700, "14": 1831996800, "01": 211029400, "02": 286098900, "16": 2707800, "13": 55821200}, "2025": {"20": 22954130700, "05": 24510747300, "06": 10888838400, "11": 9948651000, "07": 9431842100, "03": 7491908000, "04": 5522767200, "10": 5232492700, "15": 705253600, "08": 2979614700, "09": 0, "12": 3148185300, "14": 2014874400, "01": 241223500, "02": 330576800, "16": 2516000, "13": 57666600}, "2026": {"20": 24050528500, "05": 25694141800, "06": 11270475900, "11": 12122223200, "07": 9830175500, "03": 7973087800, "04": 5827117600, "10": 5312933200, "15": 764854300, "08": 3134143000, "09": 0, "12": 3433585300, "14": 2259306700, "01": 261329700, "02": 327236400, "16": 1926900, "13": 59142700}, "2027": {"20": 24823657600, "05": 25827166100, "06": 11773773900, "11": 11662018500, "07": 10276947100, "03": 8337931000, "04": 5990371900, "10": 5593885600, "15": 756706500, "08": 3880368100, "09": 0, "12": 3612653100, "14": 2067805800, "01": 326140100, "02": 553478700, "16": 1927300, "13": 61852300}}, "totals": {"2013": 60439530800, "2014": 62550455500, "2015": 66267307200, "2016": 69950081600, "2017": 73931596600, "2018": 74780503000, "2019": 77928942900, "2020": 80163299800, "2021": 84117438500, "2022": 88422539500, "2023": 94726768300, "2024": 102799751800, "2025": 105461288300, "2026": 112322208500, "2027": 115546683600}}, "palette": {"order": ["20", "05", "06", "11", "07", "03", "04", "10", "15", "08", "09", "12", "14", "01", "02", "16", "13"], "surface": {"light": "#fafbfc", "dark": "#17191c"}, "light": {"10": "#2f6e1f", "11": "#a42c71", "12": "#7a4aba", "13": "#383e43", "14": "#b71824", "15": "#7fb042", "16": "#b9bec4", "20": "#81878d", "05": "#0d53af", "06": "#519ae2", "07": "#d77cb1", "03": "#008783", "04": "#08b6af", "08": "#e06d00", "09": "#923f00", "01": "#cfaf1d", "02": "#865900"}, "dark": {"10": "#327122", "11": "#a1286e", "12": "#8254c4", "13": "#33393e", "14": "#be222a", "15": "#74a536", "16": "#a6abb1", "20": "#646a70", "05": "#195cb9", "06": "#4f98e0", "07": "#cb71a6", "03": "#008783", "04": "#1ca9a3", "08": "#e26f04", "09": "#984500", "01": "#ad921a", "02": "#835600"}}};
+  const D = P.data, PAL = P.palette;
+  const years = D.years.map(String), order = D.order, top2bottom = [...order].reverse();
+  const isDark = () => {
+    const t = document.documentElement.getAttribute("data-theme");
+    if (t === "dark") return true; if (t === "light") return false;
+    return window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches;
+  };
+  const color = ep => (isDark() ? PAL.dark : PAL.light)[ep];
+  const fmtBn = v => (v / 1e9).toLocaleString("de-DE", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  const fmtBn1 = v => (v / 1e9).toLocaleString("de-DE", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+  const fmtPct = v => v.toLocaleString("de-DE", { minimumFractionDigits: 1, maximumFractionDigits: 1 }) + " %";
+  const nameIn = (y, ep) => (D.names[y] && D.names[y][ep]) || D.latestName[ep];
+
+  // ---- geometry ----
+  const W = 900, H = 520, m = { t: 28, r: 16, b: 46, l: 54 };
+  const pw = W - m.l - m.r, ph = H - m.t - m.b;
+  const maxTotal = Math.max(...years.map(y => D.totals[y]));
+  const yMax = Math.ceil(maxTotal / 20e9) * 20e9;
+  const yS = v => m.t + ph - (v / yMax) * ph;
+  const band = pw / years.length, barW = Math.min(24, band * 0.6);
+  const xS = i => m.l + band * i + (band - barW) / 2;
+
+  const svgNS = "http://www.w3.org/2000/svg";
+  const el = (n, a, parent) => { const e = document.createElementNS(svgNS, n); for (const k in a) e.setAttribute(k, a[k]); if (parent) parent.appendChild(e); return e; };
+  const chart = document.getElementById("chart");
+  const svg = el("svg", { viewBox: `0 0 ${W} ${H}`, role: "img", "aria-label": "Gestapeltes Balkendiagramm der Ausgaben je Einzelplan und Jahr" }, chart);
+  const defs = el("defs", {}, svg);
+  const pat = el("pattern", { id: "hatch", width: 6, height: 6, patternUnits: "userSpaceOnUse", patternTransform: "rotate(45)" }, defs);
+  el("rect", { width: 2, height: 6, fill: "var(--hatch)" }, pat);
+
+  const grid = el("g", { class: "grid" }, svg);
+  const ticks = el("g", { class: "tick" }, svg);
+  for (let v = 0; v <= yMax; v += 20e9) {
+    if (v > 0) el("line", { x1: m.l, x2: W - m.r, y1: yS(v), y2: yS(v) }, grid);
+    const t = el("text", { x: m.l - 8, y: yS(v) + 4, "text-anchor": "end" }, ticks); t.textContent = (v / 1e9).toLocaleString("de-DE");
+  }
+  const yl = el("text", { class: "ylabel", x: m.l - 8, y: m.t - 12, "text-anchor": "end" }, svg); yl.textContent = "Mrd. €";
+  el("line", { class: "baseline", x1: m.l, x2: W - m.r, y1: yS(0), y2: yS(0) }, svg);
+
+  const bars = el("g", {}, svg);
+  const segs = [];
+  years.forEach((y, i) => {
+    const x = xS(i), total = D.totals[y], topY = yS(total);
+    const cp = el("clipPath", { id: "clip-" + y }, defs);
+    el("rect", { x: x - 1, y: topY, width: barW + 2, height: yS(0) - topY + 6, rx: 4 }, cp);
+    const g = el("g", { "clip-path": `url(#clip-${y})` }, bars);
+    let acc = 0;
+    for (const ep of order) {
+      const v = D.values[y][ep]; if (!v) continue;
+      const y1 = yS(acc + v), y0 = yS(acc);
+      const r = el("rect", { class: "seg", x, y: y1, width: barW, height: Math.max(0, y0 - y1), fill: color(ep), tabindex: 0, "data-ep": ep, "data-y": y }, g);
+      const t = el("title", {}, r); t.textContent = `${ep} ${nameIn(y, ep)}, ${y}: ${fmtBn(v)} Mrd. €`;
+      segs.push(r); acc += v;
+    }
+    if (D.editions[y] && D.editions[y].endsWith("Entwurf")) {
+      const hg = el("g", { class: "hatch" }, bars);
+      el("rect", { x, y: topY, width: barW, height: yS(0) - topY, fill: "url(#hatch)" }, hg);
+    }
+    const tt = el("text", { class: "total", x: x + barW / 2, y: topY - 7, "text-anchor": "middle" }, svg); tt.textContent = fmtBn1(total);
+    const xl = el("text", { class: "xlab", x: x + barW / 2, y: yS(0) + 18, "text-anchor": "middle" }, svg); xl.textContent = y;
+    if (D.editions[y] && D.editions[y].endsWith("Entwurf")) { const n = el("text", { class: "xnote", x: x + barW / 2, y: yS(0) + 32, "text-anchor": "middle" }, svg); n.textContent = "Entwurf"; }
+  });
+
+  // ---- chart 2: change vs previous year, diverging stack ----
+  const chart2 = document.getElementById("chart2");
+  const dyears = years.slice(1);
+  const delta = (y, ep) => D.values[y][ep] - D.values[years[years.indexOf(y) - 1]][ep];
+  const posSum = y => order.reduce((a, ep) => a + Math.max(0, delta(y, ep)), 0);
+  const negSum = y => order.reduce((a, ep) => a + Math.min(0, delta(y, ep)), 0);
+  const dMax = Math.max(...dyears.map(posSum)), dMin = Math.min(...dyears.map(negSum));
+  const dStep = (dMax - dMin) > 12e9 ? 2e9 : 1e9;
+  const dTop = Math.ceil(dMax / dStep) * dStep, dBot = Math.floor(dMin / dStep) * dStep;
+  const H2 = 420, ph2 = H2 - m.t - m.b;
+  const yS2 = v => m.t + (dTop - v) / (dTop - dBot) * ph2;
+  const xS2 = i => xS(years.indexOf(dyears[i]));
+  const svg2 = el("svg", { viewBox: `0 0 ${W} ${H2}`, role: "img", "aria-label": "Gestapeltes Balkendiagramm der Veränderung je Einzelplan gegenüber dem Vorjahr" }, chart2);
+  const defs2 = el("defs", {}, svg2);
+  const pat2 = el("pattern", { id: "hatch2", width: 6, height: 6, patternUnits: "userSpaceOnUse", patternTransform: "rotate(45)" }, defs2);
+  el("rect", { width: 2, height: 6, fill: "var(--hatch)" }, pat2);
+  const grid2 = el("g", { class: "grid" }, svg2), ticks2 = el("g", { class: "tick" }, svg2);
+  for (let v = dBot; v <= dTop; v += dStep) {
+    if (v !== 0) el("line", { x1: m.l, x2: W - m.r, y1: yS2(v), y2: yS2(v) }, grid2);
+    const t = el("text", { x: m.l - 8, y: yS2(v) + 4, "text-anchor": "end" }, ticks2); t.textContent = (v > 0 ? "+" : "") + (v / 1e9).toLocaleString("de-DE");
+  }
+  const yl2 = el("text", { class: "ylabel", x: m.l - 8, y: m.t - 12, "text-anchor": "end" }, svg2); yl2.textContent = "Mrd. €";
+  const bars2 = el("g", {}, svg2);
+  dyears.forEach((y, i) => {
+    const x = xS2(i), ps = posSum(y), ns = negSum(y), net = D.totals[y] - D.totals[years[years.indexOf(y) - 1]];
+    const cpP = el("clipPath", { id: "clipP-" + y }, defs2); el("rect", { x: x - 1, y: yS2(ps), width: barW + 2, height: yS2(0) - yS2(ps) + 6, rx: 4 }, cpP);
+    const cpN = el("clipPath", { id: "clipN-" + y }, defs2); el("rect", { x: x - 1, y: yS2(0) - 6, width: barW + 2, height: yS2(ns) - yS2(0) + 6, rx: 4 }, cpN);
+    const gP = el("g", { "clip-path": `url(#clipP-${y})` }, bars2), gN = el("g", { "clip-path": `url(#clipN-${y})` }, bars2);
+    let accP = 0, accN = 0;
+    for (const ep of order) {
+      const d = delta(y, ep); if (!d) continue;
+      let r;
+      if (d > 0) { r = el("rect", { class: "seg", x, y: yS2(accP + d), width: barW, height: yS2(accP) - yS2(accP + d), fill: color(ep), tabindex: 0, "data-ep": ep, "data-y": y, "data-kind": "delta" }, gP); accP += d; }
+      else { r = el("rect", { class: "seg", x, y: yS2(accN), width: barW, height: yS2(accN + d) - yS2(accN), fill: color(ep), tabindex: 0, "data-ep": ep, "data-y": y, "data-kind": "delta" }, gN); accN += d; }
+      const t = el("title", {}, r); t.textContent = `${ep} ${nameIn(y, ep)}, ${y} gegenüber ${years[years.indexOf(y) - 1]}: ${d > 0 ? "+" : "−"}${fmtBn(Math.abs(d))} Mrd. €`;
+      segs.push(r);
+    }
+    if (D.editions[y] && D.editions[y].endsWith("Entwurf")) { const hg = el("g", { class: "hatch" }, bars2); el("rect", { x, y: yS2(ps), width: barW, height: yS2(ns) - yS2(ps), fill: "url(#hatch2)" }, hg); }
+    const tt = el("text", { class: "total", x: x + barW / 2, y: yS2(ps) - 7, "text-anchor": "middle" }, svg2); tt.textContent = (net >= 0 ? "+" : "−") + fmtBn1(Math.abs(net));
+    const xl = el("text", { class: "xlab", x: x + barW / 2, y: H2 - m.b + 18, "text-anchor": "middle" }, svg2); xl.textContent = y;
+    if (i === 0) { const x0 = el("text", { class: "xlab", x: xS(0) + barW / 2, y: H2 - m.b + 18, "text-anchor": "middle" }, svg2); x0.textContent = years[0]; const n0 = el("text", { class: "xnote", x: xS(0) + barW / 2, y: H2 - m.b + 32, "text-anchor": "middle" }, svg2); n0.textContent = "kein Vorjahr"; }
+    if (D.editions[y] && D.editions[y].endsWith("Entwurf")) { const n = el("text", { class: "xnote", x: x + barW / 2, y: H2 - m.b + 32, "text-anchor": "middle" }, svg2); n.textContent = "Entwurf"; }
+  });
+  el("line", { class: "baseline", x1: m.l, x2: W - m.r, y1: yS2(0), y2: yS2(0) }, svg2);
+
+  // ---- government timeline (calendar time on the same year grid) ----
+  const GOV = [
+    { from: "2013-01-01", to: "2017-06-27", cab: "Kabinett Kraft II", parties: ["spd", "gruene"], label: "SPD · Grüne" },
+    { from: "2017-06-27", to: "2022-06-28", cab: "Kabinette Laschet und Wüst I", parties: ["cdu", "fdp"], label: "CDU · FDP" },
+    { from: "2022-06-28", to: "2027-12-31", cab: "Kabinett Wüst II", parties: ["cdu", "gruene"], label: "CDU · Grüne" },
+  ];
+  const MP = [
+    { from: "2013-01-01", to: "2017-06-27", name: "Hannelore Kraft (SPD)", short: "Kraft" },
+    { from: "2017-06-27", to: "2021-10-27", name: "Armin Laschet (CDU)", short: "Laschet" },
+    { from: "2021-10-27", to: "2027-12-31", name: "Hendrik Wüst (CDU)", short: "Wüst" },
+  ];
+  const ELECT = [{ d: "2017-05-14", t: "Landtagswahl 14. Mai 2017" }, { d: "2022-05-15", t: "Landtagswahl 15. Mai 2022" }, { d: "2027-05-15", t: "Landtagswahl 2027 (Termin offen, voraussichtlich Frühjahr)", open: true }];
+  const PNAME = { cdu: "CDU", spd: "SPD", gruene: "Bündnis 90/Die Grünen", fdp: "FDP" };
+  const y0 = +years[0], yN = +years[years.length - 1];
+  const tX = iso => { const d = new Date(iso + "T00:00:00Z"); const yr = d.getUTCFullYear(); const start = Date.UTC(yr, 0, 1), end = Date.UTC(yr + 1, 0, 1);
+    return m.l + band * (yr - y0 + (d - start) / (end - start)); };
+  const dde = iso => new Date(iso + "T00:00:00Z").toLocaleDateString("de-DE", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
+  const TL = document.getElementById("timeline");
+  const HT = 92, sy = 30, sh = 16;
+  const svgT = el("svg", { viewBox: `0 0 ${W} ${HT}`, role: "img", "aria-label": "Zeitleiste der Landesregierungen und Koalitionen" }, TL);
+  const defsT = el("defs", {}, svgT);
+  const patT = el("pattern", { id: "hatch-tl", width: 6, height: 6, patternUnits: "userSpaceOnUse", patternTransform: "rotate(45)" }, defsT);
+  el("rect", { width: 2, height: 6, fill: "var(--surface)", opacity: 0.7 }, patT);
+  for (const g of GOV) {
+    const x1 = tX(g.from), x2 = tX(g.to), grp = el("g", {}, svgT);
+    g.parties.forEach((pid, k) => el("rect", { x: x1, y: sy + k * (sh / 2), width: x2 - x1, height: sh / 2, fill: `var(--p-${pid})` }, grp));
+    el("rect", { class: "tl-ring", x: x1, y: sy, width: x2 - x1, height: sh }, grp);
+    const t = el("title", {}, grp); t.textContent = `${g.cab}: ${g.parties.map(p => PNAME[p]).join(" und ")}, ${dde(g.from)} bis ${g.to === "2027-12-31" ? "heute" : dde(g.to)}`;
+    const lab = el("text", { class: "tl-lab", x: (x1 + x2) / 2, y: sy - 9, "text-anchor": "middle" }, svgT); lab.textContent = g.label;
+  }
+  // after the 2027 election the stripe is open
+  const eo = ELECT.find(e => e.open); if (eo) { const og = el("g", { class: "tl-open" }, svgT); el("rect", { x: tX(eo.d), y: sy, width: tX("2027-12-31") - tX(eo.d), height: sh }, og); }
+  for (const e of ELECT) {
+    const x = tX(e.d), g = el("g", {}, svgT);
+    el("line", { class: "tl-tick", x1: x, x2: x, y1: sy - 4, y2: sy + sh + 4, "stroke-dasharray": e.open ? "2 2" : "" }, g);
+    const t = el("title", {}, g); t.textContent = e.t;
+  }
+  const my = sy + sh + 22;
+  MP.forEach((p, i) => {
+    const x1 = tX(p.from), x2 = tX(p.to), g = el("g", {}, svgT);
+    el("line", { x1, x2, y1: my, y2: my, stroke: "var(--axis)", "stroke-width": 1 }, g);
+    el("line", { x1, x2: x1, y1: my - 4, y2: my + 4, stroke: "var(--axis)", "stroke-width": 1 }, g);
+    const lab = el("text", { class: "tl-sub", x: (x1 + x2) / 2, y: my + 16, "text-anchor": "middle" }, g); lab.textContent = (x2 - x1 > 70 ? "MP " : "") + p.short;
+    const t = el("title", {}, g); t.textContent = `Ministerpräsident${p.name.includes("Kraft") ? "in" : ""} ${p.name}, ${dde(p.from)} bis ${p.to === "2027-12-31" ? "heute" : dde(p.to)}`;
+  });
+  const tn = el("text", { class: "tl-note", x: W - m.r, y: HT - 4, "text-anchor": "end" }, svgT); tn.textContent = "Striche: Landtagswahlen · schraffiert: nach der Wahl 2027 offen";
+
+  // ---- tooltip ----
+  const tips = new Map();
+  for (const c of [chart, chart2]) { const t = document.createElement("div"); t.className = "tip"; t.hidden = true; c.appendChild(t); tips.set(c, t); }
+  const row = (label, strong, rest) => { const d = document.createElement("div"); d.className = "r"; d.append(document.createTextNode(label), Object.assign(document.createElement("b"), { textContent: strong }), document.createTextNode(rest || "")); return d; };
+  function showTip(r, evt) {
+    const host = r.closest(".chart"), tip = tips.get(host);
+    const ep = r.dataset.ep, y = r.dataset.y, v = D.values[y][ep], total = D.totals[y];
+    const yi = years.indexOf(y), prev = yi > 0 ? D.values[years[yi - 1]][ep] : null;
+    tip.replaceChildren();
+    const v1 = document.createElement("div"); v1.className = "v";
+    const k = document.createElement("div"); k.className = "k"; const sw = document.createElement("i"); sw.style.background = color(ep); k.appendChild(sw);
+    k.appendChild(document.createTextNode(`${ep} · ${nameIn(y, ep)}`));
+    if (r.dataset.kind === "delta") {
+      const d = v - prev;
+      v1.textContent = (d >= 0 ? "+" : "−") + fmtBn(Math.abs(d)) + " Mrd. €"; tip.append(v1, k);
+      tip.appendChild(row(`${y} gegenüber ${years[yi - 1]}: `, prev ? (d >= 0 ? "+" : "−") + fmtPct(Math.abs(100 * (v / prev - 1))) : (v ? "neu" : "entfällt")));
+      tip.appendChild(row(`Ansatz ${y}: `, fmtBn(v) + " Mrd. €", `, ${years[yi - 1]}: ${fmtBn(prev)} Mrd. €`));
+    } else {
+      v1.textContent = fmtBn(v) + " Mrd. €"; tip.append(v1, k);
+      tip.appendChild(row(y + ": ", fmtPct(100 * v / total), ` von ${fmtBn(total)} Mrd. €`));
+      if (prev) { const d = 100 * (v / prev - 1); tip.appendChild(row("gegenüber " + years[yi - 1] + ": ", (d >= 0 ? "+" : "−") + fmtPct(Math.abs(d)))); }
+      else if (yi > 0) { const r2 = document.createElement("div"); r2.className = "r"; r2.textContent = "in " + years[yi - 1] + " nicht vorhanden"; tip.appendChild(r2); }
+    }
+    tip.hidden = false;
+    const chart = host;
+    const cw = chart.clientWidth, bb = r.getBoundingClientRect(), cb = chart.getBoundingClientRect();
+    const tw = tip.offsetWidth, th = tip.offsetHeight;
+    let left = bb.left - cb.left + bb.width + 10; if (left + tw > cw) left = bb.left - cb.left - tw - 10; if (left < 0) left = 8;
+    let top = (evt && evt.clientY ? evt.clientY - cb.top : bb.top - cb.top) - th / 2; top = Math.max(4, Math.min(top, chart.clientHeight - th - 4));
+    tip.style.left = left + "px"; tip.style.top = top + "px";
+    r.classList.add("lift");
+  }
+  function hideTip(r) { tips.forEach(t => { t.hidden = true; }); if (r) r.classList.remove("lift"); }
+  segs.forEach(r => {
+    r.addEventListener("pointerenter", e => showTip(r, e)); r.addEventListener("pointermove", e => showTip(r, e));
+    r.addEventListener("pointerleave", () => hideTip(r)); r.addEventListener("focus", () => showTip(r)); r.addEventListener("blur", () => hideTip(r));
+  });
+
+  // ---- legend (top of stack first), grouped by family ----
+  const legend = document.getElementById("legend");
+  let pinned = null;
+  function applyHighlight(ep) {
+    segs.forEach(r => r.classList.toggle("dim", !!ep && r.dataset.ep !== ep));
+    legend.classList.toggle("dimmed", !!ep);
+  }
+  const btns = {};
+  for (const [fam, members] of D.families) {
+    const h = document.createElement("h2"); h.textContent = fam; legend.appendChild(h);
+    for (const ep of members) {
+      const b = document.createElement("button"); b.type = "button"; b.setAttribute("aria-pressed", "false");
+      const sw = document.createElement("span"); sw.className = "sw"; sw.style.background = color(ep);
+      const no = document.createElement("span"); no.className = "no"; no.textContent = ep;
+      const nm = document.createElement("span"); nm.className = "nm"; nm.textContent = D.latestName[ep];
+      b.append(sw, no, nm); legend.appendChild(b); btns[ep] = b;
+      b.addEventListener("mouseenter", () => { if (!pinned) applyHighlight(ep); });
+      b.addEventListener("mouseleave", () => { if (!pinned) applyHighlight(null); });
+      b.addEventListener("click", () => {
+        if (pinned === ep) { pinned = null; b.setAttribute("aria-pressed", "false"); applyHighlight(null); }
+        else { if (pinned) btns[pinned].setAttribute("aria-pressed", "false"); pinned = ep; b.setAttribute("aria-pressed", "true"); applyHighlight(ep); }
+      });
+    }
+  }
+
+  // ---- table view ----
+  const panel = document.getElementById("table-panel"), btnT = document.getElementById("btn-table");
+  function buildTable() {
+    const t = document.createElement("table");
+    const cap = document.createElement("caption"); cap.className = "sr"; cap.textContent = "Ausgaben je Einzelplan in Mrd. €";
+    const thead = t.createTHead(); const hr = thead.insertRow(); const th0 = document.createElement("th"); th0.textContent = "Einzelplan (Mrd. €)"; hr.appendChild(th0);
+    years.forEach(y => { const th = document.createElement("th"); th.textContent = y + (D.editions[y].endsWith("Entwurf") ? " (E)" : ""); hr.appendChild(th); });
+    const tb = t.createTBody();
+    for (const ep of top2bottom) {
+      const tr = tb.insertRow(); const td0 = tr.insertCell(); const sw = document.createElement("span"); sw.className = "sw"; sw.style.background = color(ep); td0.append(sw, `${ep} ${D.latestName[ep]}`);
+      years.forEach(y => { const v = D.values[y][ep]; const td = tr.insertCell(); td.textContent = v ? fmtBn(v) : "–"; });
+    }
+    const tf = t.createTFoot(); const fr = tf.insertRow(); const f0 = fr.insertCell(); f0.textContent = "Gesamt";
+    years.forEach(y => { const td = fr.insertCell(); td.textContent = fmtBn(D.totals[y]); });
+    const t2 = document.createElement("table");
+    const h2 = t2.createTHead().insertRow(); const h20 = document.createElement("th"); h20.textContent = "Veränderung zum Vorjahr (Mrd. €)"; h2.appendChild(h20);
+    dyears.forEach(y => { const th = document.createElement("th"); th.textContent = y + (D.editions[y].endsWith("Entwurf") ? " (E)" : ""); h2.appendChild(th); });
+    const tb2 = t2.createTBody();
+    for (const ep of top2bottom) {
+      const tr = tb2.insertRow(); const td0 = tr.insertCell(); const sw = document.createElement("span"); sw.className = "sw"; sw.style.background = color(ep); td0.append(sw, `${ep} ${D.latestName[ep]}`);
+      dyears.forEach(y => { const d = delta(y, ep); const td = tr.insertCell(); td.textContent = d ? (d > 0 ? "+" : "−") + fmtBn(Math.abs(d)) : "–"; });
+    }
+    const fr2 = t2.createTFoot().insertRow(); fr2.insertCell().textContent = "Gesamt";
+    dyears.forEach(y => { const d = D.totals[y] - D.totals[years[years.indexOf(y) - 1]]; const td = fr2.insertCell(); td.textContent = (d >= 0 ? "+" : "−") + fmtBn(Math.abs(d)); });
+    const frag = document.createDocumentFragment(); frag.append(t, document.createElement("br"), t2);
+    return frag;
+  }
+  btnT.addEventListener("click", () => {
+    const open = panel.hidden; panel.hidden = !open; btnT.setAttribute("aria-pressed", String(open));
+    if (open && !panel.firstChild) panel.appendChild(buildTable());
+  });
+
+  // ---- theme changes: recolor marks ----
+  function recolor() { segs.forEach(r => r.setAttribute("fill", color(r.dataset.ep))); for (const ep in btns) btns[ep].querySelector(".sw").style.background = color(ep); panel.querySelectorAll("td .sw").forEach(() => {}); if (panel.firstChild) { panel.replaceChildren(buildTable()); } }
+  if (window.matchMedia) window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", recolor);
+  new MutationObserver(recolor).observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
+})();
+</script>
