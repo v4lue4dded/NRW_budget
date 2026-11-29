@@ -1,6 +1,6 @@
 # Plan: v02 drill-down explorer
 
-Status: agreed 2026-11-29, decisions at the end. Being built one iteration at a time.
+Status: built 2026-11-29 (`docs/v02.html`, `scripts/build_v02_data.py`). Kept as the record of the design and decisions.
 
 ## What v02 is
 
