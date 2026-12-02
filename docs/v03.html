@@ -7,9 +7,9 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,600&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
 <style>
-:root { color-scheme: light; --page: #f1f3f5; --surface: #fafbfc; --ink: #15181b; --ink-2: #4b5259; --muted: #7d858d; --grid: #e3e6e9; --axis: #c5cacf; --ring: rgba(21,24,27,0.12); --tip-bg: #ffffff; --accent: #0d53af; --hatch: rgba(250,251,252,0.55); --rest: #9aa0a6;
+:root { color-scheme: light; --page: #f1f3f5; --surface: #fafbfc; --ink: #15181b; --ink-2: #4b5259; --muted: #7d858d; --grid: #e3e6e9; --axis: #c5cacf; --ring: rgba(21,24,27,0.12); --tip-bg: #ffffff; --accent: #0d53af; --hatch: rgba(250,251,252,0.55); --rest: #9aa0a6; --tail-a: #c9cdd2; --tail-b: #aeb4ba;
   --p-cdu: #111111; --p-spd: #e3000f; --p-gruene: #46962b; --p-fdp: #ffed00; }
-@media (prefers-color-scheme: dark) { :root { color-scheme: dark; --page: #0e1012; --surface: #17191c; --ink: #f2f4f6; --ink-2: #b7bec5; --muted: #8b9299; --grid: #2a2e33; --axis: #3b4147; --ring: rgba(255,255,255,0.12); --tip-bg: #22262a; --accent: #4d97de; --hatch: rgba(23,25,28,0.55); --rest: #6b7177;
+@media (prefers-color-scheme: dark) { :root { color-scheme: dark; --page: #0e1012; --surface: #17191c; --ink: #f2f4f6; --ink-2: #b7bec5; --muted: #8b9299; --grid: #2a2e33; --axis: #3b4147; --ring: rgba(255,255,255,0.12); --tip-bg: #22262a; --accent: #4d97de; --hatch: rgba(23,25,28,0.55); --rest: #6b7177; --tail-a: #3d4248; --tail-b: #5056
   --p-cdu: #5a6066; --p-spd: #ff3b47; --p-gruene: #5db43a; --p-fdp: #ffe600; } }
 * { box-sizing: border-box; }
 body { margin: 0; background: var(--page); color: var(--ink); font-family: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif; font-size: 14px; line-height: 1.45; }
@@ -45,6 +45,7 @@ svg { display: block; width: 100%; height: auto; font-family: inherit; }
 .baseline { stroke: var(--axis); stroke-width: 1; }
 .segm { stroke: var(--surface); stroke-width: 2; paint-order: stroke; transition: opacity .15s ease; cursor: pointer; }
 .segm.nodrill { cursor: default; }
+.segm.tail { stroke-width: 0; }
 .segm.dim { opacity: 0.18; }
 .segm.dimsel { opacity: 0.3; }
 .more { font: inherit; font-size: 12px; color: var(--ink); background: var(--surface); border: 1px solid var(--axis); border-radius: 6px; padding: 5px 10px; margin: 8px 0 0; cursor: pointer; }
@@ -99,7 +100,7 @@ svg { display: block; width: 100%; height: auto; font-family: inherit; }
   <nav class="crumbs" id="crumbs" aria-label="Pfad"></nav>
   <div id="status">Daten werden geladen …</div>
   <div id="sections"></div>
-  <p class="foot">Quelle: Haushaltspläne des Landes NRW, Rohdaten des Ministeriums der Finanzen (<a href="https://www.haushalt.fm.nrw.de/" target="_blank" rel="noopener">haushalt.fm.nrw.de</a>). Kapitel- und Titelgruppennamen aus den Haushaltsplänen; Titelgruppennamen aus dem Plan 2026. Jede Ebene summiert sich exakt zum angeklickten Segment der Ebene darüber. Fehlt ein Posten in einem Jahr, zählt er null. Gestapelte Balken zeigen die größten zwölf Posten, „Übrige“ fasst den Rest zusammen; die Tabelle listet alle.</p>
+  <p class="foot">Quelle: Haushaltspläne des Landes NRW, Rohdaten des Ministeriums der Finanzen (<a href="https://www.haushalt.fm.nrw.de/" target="_blank" rel="noopener">haushalt.fm.nrw.de</a>). Kapitel- und Titelgruppennamen aus den Haushaltsplänen; Titelgruppennamen aus dem Plan 2026. Jede Ebene summiert sich exakt zum angeklickten Segment der Ebene darüber. Fehlt ein Posten in einem Jahr, zählt er null. In den gestapelten Balken sind die zwölf größten Posten farbig, alle weiteren sichtbaren Posten einzeln in zwei Grautönen, und nur Posten unter 0,1 % eines Jahres sind als „Übrige“ zusammengefasst; die Tabelle listet alle.</p>
 </div>
 <script>
 (function () {
@@ -110,7 +111,8 @@ svg { display: block; width: 100%; height: auto; font-family: inherit; }
   };
   const EP_ORDER = ["20","05","06","11","07","03","04","10","15","08","09","12","14","01","02","16","13"];
   const CAT = ["#0d53af","#e06d00","#008783","#a42c71","#2f6e1f","#7a4aba","#b71824","#519ae2","#7fb042","#d77cb1","#923f00","#cfaf1d"];
-  const TOPN = 12;
+  const TOPN = 12;            // categories with their own colour
+  const MIN_SHARE = 0.001;    // smaller than this share of a bar in every year: folded into "Übrige"
   const isDark = () => window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches;
   const de = (v, d) => v.toLocaleString("de-DE", { minimumFractionDigits: d, maximumFractionDigits: d });
   const eur = v => de(v, 0) + " €";
@@ -218,8 +220,9 @@ svg { display: block; width: 100%; height: auto; font-family: inherit; }
       for (const s of series) {
         const v = s.vals[i]; if (!v) continue;
         let r;
-        if (v > 0) { r = el("rect", { class: "segm" + (s.drill ? "" : " nodrill"), x, y: yS(aP + v), width: barW, height: yS(aP) - yS(aP + v), fill: s.color, tabindex: 0 }, gP); aP += v; }
-        else { r = el("rect", { class: "segm" + (s.drill ? "" : " nodrill"), x, y: yS(aN), width: barW, height: yS(aN + v) - yS(aN), fill: s.color, tabindex: 0 }, gN); aN += v; }
+        const cls = "segm" + (s.drill ? "" : " nodrill") + (s.tail ? " tail" : "");
+        if (v > 0) { r = el("rect", { class: cls, x, y: yS(aP + v), width: barW, height: yS(aP) - yS(aP + v), fill: s.color, tabindex: 0 }, gP); aP += v; }
+        else { r = el("rect", { class: cls, x, y: yS(aN), width: barW, height: yS(aN + v) - yS(aN), fill: s.color, tabindex: 0 }, gN); aN += v; }
         r.dataset.code = s.code; r.dataset.y = y;
         const show = evt => opts.tip(r, s, i, evt, container, ps + Math.abs(ns)); 
         r.addEventListener("pointerenter", show); r.addEventListener("pointermove", show); r.addEventListener("focus", () => show());
@@ -262,17 +265,20 @@ svg { display: block; width: 100%; height: auto; font-family: inherit; }
     const grid = h("div", "grid2", null, card), left = h("div", null, null, grid), right = h("div", null, null, grid);
     // series: top N + Übrige
     const useEp = level === 0, pal = isDark() ? PAL.dark : PAL.light;
-    const shown = useEp ? cats : cats.slice(0, TOPN), rest = useEp ? [] : cats.slice(TOPN);
-    const color = c => useEp ? pal[c.code] : CAT[shown.indexOf(c) % CAT.length];
+    const totalsAbs = Y.map((_, i) => cats.reduce((a, c) => a + Math.abs(c.vals[i] || 0), 0));
+    const visible = c => c.vals.some((v, i) => v !== null && totalsAbs[i] > 0 && Math.abs(v) / totalsAbs[i] >= MIN_SHARE);
+    const top = useEp ? cats : cats.slice(0, TOPN), tail = useEp ? [] : cats.slice(TOPN).filter(visible), rest = useEp ? [] : cats.slice(TOPN).filter(c => !visible(c));
+    const shown = top.concat(tail);
+    const color = c => useEp ? pal[c.code] : top.includes(c) ? CAT[top.indexOf(c) % CAT.length] : tail.includes(c) ? (tail.indexOf(c) % 2 ? "var(--tail-b)" : "var(--tail-a)") : "var(--rest)";
     const drillTo = key => drill(level, key);
-    const series = shown.map(c => ({ code: c.code, color: color(c), vals: c.vals, drill: level < 4 ? () => drillTo(c.code) : null }));
+    const series = shown.map(c => ({ code: c.code, color: color(c), vals: c.vals, drill: level < 4 ? () => drillTo(c.code) : null, tail: tail.includes(c) }));
     if (rest.length) series.push({ code: "__rest", color: "var(--rest)", vals: Y.map((_, i) => rest.reduce((a, c) => a + (c.vals[i] || 0), 0)), drill: null, restCount: rest.length });
     const tipMain = (r, s, i, evt, container, denom) => {
       const tip = container.querySelector(".tip"); tip.replaceChildren(); const y = Y[i], v = s.vals[i];
       const U = unitFor(Math.abs(v) || 1);
       h("div", "v", `${fmtU(v, U)} ${U.u}`, tip);
       const k = h("div", "k", null, tip); const sw = document.createElement("i"); sw.style.background = s.color; k.appendChild(sw);
-      k.appendChild(document.createTextNode(s.code === "__rest" ? `Übrige ${s.restCount} ${LEVEL_TITLE[level]}` : `${catCode(level, p, s.code)} ${catLabel(level, p, s.code, y)}`.trim()));
+      k.appendChild(document.createTextNode(s.code === "__rest" ? `Übrige ${s.restCount} ${LEVEL_TITLE[level]} unter 0,1 % des Jahres` : `${catCode(level, p, s.code)} ${catLabel(level, p, s.code, y)}`.trim()));
       tip.appendChild(row("", eur(v), ` · ${pct(100 * v / (denom || 1))} von ${parentLabel === "Gesamthaushalt" ? "Gesamt" : pcode}`));
       if (i > 0) { const prev = s.vals[i - 1]; tip.appendChild(row(`gegenüber ${Y[i - 1]}: `, prev === null ? (v === null ? "–" : "neu") : prev === 0 ? signed(v - prev, x => fmtU(x, U) + " " + U.u) : signed(100 * (v / prev - 1), pct))); }
       tip.appendChild(row("Fassung: ", `${D.editionLabel[y] === "Plan" ? "Haushaltsplan" : D.editionLabel[y]} ${y}`, `, ${D.passedByLong[y]}`));
@@ -290,7 +296,7 @@ svg { display: block; width: 100%; height: auto; font-family: inherit; }
       const tip = container.querySelector(".tip"); tip.replaceChildren(); const y = Y[i], d = s.vals[i], v = s.code === "__rest" ? null : cats.find(c => c.code === s.code).vals, U = unitFor(Math.abs(d) || 1);
       h("div", "v", `${signed(d, x => fmtU(x, U))} ${U.u}`, tip);
       const k = h("div", "k", null, tip); const sw = document.createElement("i"); sw.style.background = s.color; k.appendChild(sw);
-      k.appendChild(document.createTextNode(s.code === "__rest" ? `Übrige ${s.restCount} ${LEVEL_TITLE[level]}` : `${catCode(level, p, s.code)} ${catLabel(level, p, s.code, y)}`.trim()));
+      k.appendChild(document.createTextNode(s.code === "__rest" ? `Übrige ${s.restCount} ${LEVEL_TITLE[level]} unter 0,1 % des Jahres` : `${catCode(level, p, s.code)} ${catLabel(level, p, s.code, y)}`.trim()));
       if (v) tip.appendChild(row(`${y} gegenüber ${Y[i - 1]}: `, v[i - 1] ? signed(100 * ((v[i] || 0) / v[i - 1] - 1), pct) : "neu", ` · ${eur(v[i] || 0)} nach ${eur(v[i - 1] || 0)}`));
       placeTip(container, tip, r, evt);
     } });
@@ -305,7 +311,7 @@ svg { display: block; width: 100%; height: auto; font-family: inherit; }
     const addRows = (from, to) => sorted.slice(from, to).forEach(c => { const idx = cats.indexOf(c);
       const tr = tb.insertRow(); tr.className = "row"; tr.dataset.code = c.code; tr.tabIndex = 0;
       const tdn = tr.insertCell(); tdn.className = "n";
-      const sw = document.createElement("span"); sw.className = "sw"; sw.style.background = idx < shown.length ? color(c) : "var(--rest)"; tdn.appendChild(sw);
+      const sw = document.createElement("span"); sw.className = "sw"; sw.style.background = color(c); tdn.appendChild(sw);
       const cd = h("span", "code", catCode(level, p, c.code)); if (cd.textContent) tdn.appendChild(cd);
       h("span", "nm", catLabel(level, p, c.code, Y[Y.length - 1]), tdn);
       const v = c.vals[Y.length - 1], v2 = c.vals[Y.length - 2];

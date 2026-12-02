@@ -104,9 +104,10 @@ Choices made so far:
 - Per-Kapitel PDFs are merged into one bookmarked PDF only where no official full PDF exists.
 - v01 colours Einzelpläne by policy family with grey for everything that is not a ministry; colour follows the
   number, never the rank. Below Einzelplan, v02 colours by size within a section.
-- v02 shows the twelve largest categories as segments plus "Übrige", lists all in the table, skips the
-  Titelgruppe level where a Kapitel has none, keeps the path in the URL hash so views can be shared, and
-  states every amount in Mio. € so no unit changes between levels.
+- v02 and v03 colour the twelve largest categories, draw every further category that reaches 0.1 % of a
+  bar in some year as its own light-grey segment without gaps, and fold only the sub-pixel rest into
+  "Übrige"; the table lists all. v02 skips the Titelgruppe level where a Kapitel has none. Both keep the
+  path in the URL hash so views can be shared and state every amount in Mio. € so no unit changes between levels.
 - v03 keeps all four level sections on the page: unfiltered they show the whole budget split at that level,
   keyed by the full code path, so Kapitel, Titelgruppen and Titel of different parents can sit side by side;
   a selection highlights its own level and filters only the levels below.
