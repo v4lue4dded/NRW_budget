@@ -1,0 +1,387 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Landeshaushalt NRW Drilldown</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,600&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<style>
+:root { color-scheme: light; --page: #f1f3f5; --surface: #fafbfc; --ink: #15181b; --ink-2: #4b5259; --muted: #7d858d; --grid: #e3e6e9; --axis: #c5cacf; --ring: rgba(21,24,27,0.12); --tip-bg: #ffffff; --accent: #0d53af; --hatch: rgba(250,251,252,0.55); --rest: #9aa0a6; --tail-a: #c9cdd2; --tail-b: #aeb4ba;
+  --p-cdu: #111111; --p-spd: #e3000f; --p-gruene: #46962b; --p-fdp: #ffed00; }
+@media (prefers-color-scheme: dark) { :root { color-scheme: dark; --page: #0e1012; --surface: #17191c; --ink: #f2f4f6; --ink-2: #b7bec5; --muted: #8b9299; --grid: #2a2e33; --axis: #3b4147; --ring: rgba(255,255,255,0.12); --tip-bg: #22262a; --accent: #4d97de; --hatch: rgba(23,25,28,0.55); --rest: #6b7177; --tail-a: #3d4248; --tail-b: #5056
+  --p-cdu: #5a6066; --p-spd: #ff3b47; --p-gruene: #5db43a; --p-fdp: #ffe600; } }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--page); color: var(--ink); font-family: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif; font-size: 14px; line-height: 1.45; }
+.wrap { max-width: 1240px; margin: 0 auto; padding-block: 24px 48px; padding-inline: 20px; }
+header { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 12px 32px; margin-bottom: 14px; }
+h1 { font-family: "Bricolage Grotesque", "IBM Plex Sans", system-ui, sans-serif; font-weight: 600; font-size: clamp(24px, 3.2vw, 34px); line-height: 1.1; margin: 0 0 6px; letter-spacing: -0.01em; text-wrap: balance; }
+.sub { color: var(--ink-2); max-width: 66ch; margin: 0; }
+.seg { display: inline-flex; border: 1px solid var(--axis); border-radius: 6px; overflow: hidden; }
+.seg button { font: inherit; font-weight: 500; color: var(--ink); background: var(--surface); border: 0; padding: 6px 12px; cursor: pointer; }
+.seg button + button { border-left: 1px solid var(--axis); }
+.seg button[aria-pressed="true"] { background: var(--ink); color: var(--surface); }
+.seg button:focus-visible, .crumbs button:focus-visible, .legend-table tr:focus-visible, .segm:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.crumbs { position: sticky; top: 0; z-index: 10; background: var(--page); padding: 10px 0; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; border-bottom: 1px solid var(--grid); margin-bottom: 14px; font-size: 13px; }
+.crumbs button { font: inherit; color: var(--ink); background: var(--surface); border: 1px solid var(--grid); border-radius: 6px; padding: 3px 9px; cursor: pointer; max-width: 42ch; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.crumbs button[aria-current="true"] { border-color: var(--ink); font-weight: 600; }
+.crumbs .sep { color: var(--muted); }
+.card { background: var(--surface); border: 1px solid var(--grid); border-radius: 10px; padding: 18px 18px 14px; margin-bottom: 18px; scroll-margin-top: 52px; }
+.card h2 { font-family: "Bricolage Grotesque", "IBM Plex Sans", system-ui, sans-serif; font-weight: 600; font-size: 18px; margin: 0 0 2px; }
+.card .lvl { font-size: 11px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); margin: 0 0 4px; }
+.card .meta { color: var(--ink-2); margin: 0 0 10px; font-size: 13px; }
+.grid2 { display: grid; grid-template-columns: minmax(0, 1fr) minmax(300px, 420px); gap: 14px 24px; align-items: start; }
+@media (max-width: 900px) { .grid2 { grid-template-columns: minmax(0, 1fr); } }
+.chart { position: relative; }
+.chart + .chart { margin-top: 14px; }
+.ct { font-size: 12px; font-weight: 600; color: var(--ink-2); margin: 0 0 2px; }
+svg { display: block; width: 100%; height: auto; font-family: inherit; }
+.tick text, .ylabel { fill: var(--muted); font-size: 11.5px; font-variant-numeric: tabular-nums; }
+.xlab { fill: var(--ink-2); font-size: 12px; font-weight: 500; font-variant-numeric: tabular-nums; }
+.xnote { fill: var(--muted); font-size: 9px; }
+.xed { fill: var(--ink-2); font-size: 9px; }
+.total { fill: var(--ink); font-size: 11.5px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.grid line { stroke: var(--grid); stroke-width: 1; }
+.baseline { stroke: var(--axis); stroke-width: 1; }
+.segm { stroke: var(--surface); stroke-width: 2; paint-order: stroke; transition: opacity .15s ease; cursor: pointer; }
+.segm.nodrill { cursor: default; }
+.segm.tail { stroke-width: 0; }
+.segm.dim { opacity: 0.18; }
+.segm.lift { filter: brightness(1.12); }
+.hatch rect { pointer-events: none; }
+.legend-table { width: 100%; border-collapse: collapse; font-size: 12px; font-variant-numeric: tabular-nums; table-layout: fixed; }
+.legend-table col.cn { width: 50%; } .legend-table col.cv { width: 22%; } .legend-table col.cs { width: 14%; } .legend-table col.cd { width: 14%; }
+.legend-table th, .legend-table td { padding: 4px 6px; border-bottom: 1px solid var(--grid); text-align: right; vertical-align: top; white-space: nowrap; }
+.legend-table td.n { white-space: normal; }
+.legend-table th { color: var(--muted); font-weight: 600; font-size: 11px; letter-spacing: 0.04em; text-transform: uppercase; }
+.legend-table td.n, .legend-table th.n { text-align: left; }
+.legend-table tr.row { cursor: pointer; }
+.legend-table tr.row:hover td { background: color-mix(in oklab, var(--ink) 6%, transparent); }
+.legend-table tr.sel td { background: color-mix(in oklab, var(--ink) 10%, transparent); }
+.legend-table .sw { display: inline-block; width: 11px; height: 11px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; box-shadow: inset 0 0 0 1px var(--ring); }
+.legend-table .code { color: var(--muted); margin-right: 5px; }
+.legend-table .nm { overflow-wrap: break-word; hyphens: auto; }
+.legend-table .neg { color: #b71824; }
+.tbl-wrap { max-height: 560px; overflow: auto; border: 1px solid var(--grid); border-radius: 8px; }
+.tbl-wrap thead th { position: sticky; top: 0; background: var(--surface); }
+.tip { position: absolute; pointer-events: none; background: var(--tip-bg); color: var(--ink); border: 1px solid var(--grid); border-radius: 8px; padding: 10px 12px; box-shadow: 0 6px 24px rgba(0,0,0,0.14); min-width: 220px; max-width: 340px; z-index: 5; font-size: 13px; }
+.tip[hidden] { display: none; }
+.tip .v { font-size: 18px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.tip .k { display: flex; align-items: flex-start; gap: 8px; color: var(--ink-2); margin-top: 2px; }
+.tip .k i { flex: none; width: 14px; height: 3px; border-radius: 2px; display: inline-block; margin-top: 8px; }
+.tip .r { color: var(--ink-2); margin-top: 6px; font-variant-numeric: tabular-nums; }
+.tip .r b { color: var(--ink); font-weight: 600; }
+.foot { color: var(--muted); font-size: 12px; margin: 6px 0 0; max-width: 90ch; }
+.foot a { color: inherit; }
+.tl-lab { fill: var(--ink); font-size: 12px; font-weight: 600; }
+.tl-sub { fill: var(--ink-2); font-size: 11.5px; }
+.tl-ring { fill: none; stroke: var(--ring); stroke-width: 1; }
+.tl-tick { stroke: var(--ink); stroke-width: 1.5; }
+.tl-open rect { fill: url(#hatch-tl); }
+.tl-cap { font-size: 12px; color: var(--muted); margin: 0; }
+#status { color: var(--ink-2); padding: 24px 0; }
+@media (prefers-reduced-motion: reduce) { .segm { transition: none; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <h1>Landeshaushalt NRW Drilldown</h1>
+      <p class="sub">Vom Gesamthaushalt bis zum einzelnen Titel: Einzelplan → Kapitel → Titelgruppe → Titel, 2013 bis 2027, jeweils die zuletzt beschlossene Fassung. Alle Beträge in Millionen Euro. Klick auf einen Balken oder eine Tabellenzeile öffnet die nächste Ebene darunter.</p>
+    </div>
+    <div class="seg" role="group" aria-label="Einnahmen oder Ausgaben">
+      <button type="button" id="kind-A" aria-pressed="true">Ausgaben</button>
+      <button type="button" id="kind-E" aria-pressed="false">Einnahmen</button>
+    </div>
+  </header>
+  <nav class="crumbs" id="crumbs" aria-label="Pfad"></nav>
+  <div id="status">Daten werden geladen …</div>
+<script id="data" type="application/json">/*__DATA__*/</script>
+  <div id="sections"></div>
+  <p class="foot">Quelle: Haushaltspläne des Landes NRW, Rohdaten des Ministeriums der Finanzen (<a href="https://www.haushalt.fm.nrw.de/" target="_blank" rel="noopener">haushalt.fm.nrw.de</a>). Kapitel- und Titelgruppennamen aus den Haushaltsplänen; Titelgruppennamen aus dem Plan 2026. Jede Ebene summiert sich exakt zum angeklickten Segment der Ebene darüber. Fehlt ein Posten in einem Jahr, zählt er null. In den gestapelten Balken sind die zwölf größten Posten farbig, alle weiteren sichtbaren Posten einzeln in zwei Grautönen, und nur Posten unter 0,1 % eines Jahres sind als „Übrige“ zusammengefasst; die Tabelle listet alle.</p>
+</div>
+<script>
+(function () {
+  "use strict";
+  const PAL = {
+    light: {"20":"#81878d","05":"#0d53af","06":"#519ae2","11":"#a42c71","07":"#d77cb1","03":"#008783","04":"#08b6af","10":"#2f6e1f","15":"#7fb042","08":"#e06d00","09":"#923f00","12":"#7a4aba","14":"#b71824","01":"#cfaf1d","02":"#865900","16":"#b9bec4","13":"#383e43"},
+    dark:  {"20":"#6f757b","05":"#1d60bc","06":"#4d97de","11":"#ab3276","07":"#c96fa4","03":"#007a7f","04":"#00a9a2","10":"#357426","15":"#73a434","08":"#e06d00","09":"#984500","12":"#8254c4","14":"#be222a","01":"#af8f00","02":"#865900","16":"#b9bec4","13":"#383e43"}
+  };
+  const EP_ORDER = ["20","05","06","11","07","03","04","10","15","08","09","12","14","01","02","16","13"];
+  const CAT = ["#0d53af","#e06d00","#008783","#a42c71","#2f6e1f","#7a4aba","#b71824","#519ae2","#7fb042","#d77cb1","#923f00","#cfaf1d"];
+  const TOPN = 12;            // categories with their own colour
+  const MIN_SHARE = 0.001;    // smaller than this share of a bar in every year: folded into "Übrige"
+  const isDark = () => window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches;
+  const de = (v, d) => v.toLocaleString("de-DE", { minimumFractionDigits: d, maximumFractionDigits: d });
+  const eur = v => de(v, 0) + " €";
+  const unitFor = () => ({ div: 1e6, u: "Mio. €", d: 1 });   // one unit everywhere: millions of euro
+  const fmtU = (v, U, d) => de(v / U.div, d == null ? U.d : d);
+  const pct = v => de(v, 1) + " %";
+  const signed = (v, f) => (v < 0 ? "−" : "+") + f(Math.abs(v));
+
+  let D, Y, N, kind = "A", path = [];
+  const LEVELS = ["einzelplan", "kapitel", "titelgruppe", "titel", "detail"];
+  const LEVEL_TITLE = ["Einzelpläne", "Kapitel", "Titelgruppen", "Titel", "Titel"];
+
+  // ---- names ----
+  const epName = (ep, y) => (y && D.einzelplanNames[y] && D.einzelplanNames[y][ep]) || D.einzelplanLatest[ep] || ep;
+  function kapName(ep, kap, y) {
+    if (y && D.kapitelNames[y] && D.kapitelNames[y][ep + kap]) return D.kapitelNames[y][ep + kap];
+    for (let i = Y.length - 1; i >= 0; i--) { const n = D.kapitelNames[Y[i]] && D.kapitelNames[Y[i]][ep + kap]; if (n) return n; }
+    return "Kapitel " + ep + " " + kap;
+  }
+  const tgName = (ep, kap, tg) => tg === "ohne" ? "Titel ohne Titelgruppe" : (D.titelgruppeNames[ep + kap + tg] || "Titelgruppe " + tg + " (ohne Bezeichnung)");
+  const titelCode = t => t[2] + " " + t[3];
+
+  // ---- selection along the path ----
+  function recordsFor(p) {
+    return D.titel.filter(t => t[5] === kind && (p.length < 1 || t[0] === p[0]) && (p.length < 2 || t[1] === p[1])
+      && (p.length < 3 || p[2] === "-" || (p[2] === "ohne" ? t[4] === "" : t[4] === p[2])) && (p.length < 4 || t[2] + t[3] === p[3]));
+  }
+  function catOf(level, t) { return level === 0 ? t[0] : level === 1 ? t[1] : level === 2 ? (t[4] || "ohne") : t[2] + t[3]; }
+  function catLabel(level, p, code, y) {
+    if (level === 0) return epName(code, y);
+    if (level === 1) return kapName(p[0], code, y);
+    if (level === 2) return tgName(p[0], p[1], code);
+    const t = D.titel.find(t => t[5] === kind && t[0] === p[0] && t[1] === p[1] && t[2] + t[3] === code);
+    return t ? t[6] : code;
+  }
+  function catCode(level, p, code) { return level === 1 ? p[0] + "\u00a0" + code : level === 2 ? (code === "ohne" ? "" : "TG\u00a0" + code) : level >= 3 ? code.slice(0, 3) + "\u00a0" + code.slice(3) : code; }
+  function hasTitelgruppen(p) { return recordsFor(p.slice(0, 2)).some(t => t[4] !== ""); }
+
+  // aggregate: categories with per-year sums (null when absent in every record)
+  function aggregate(level, p) {
+    const recs = recordsFor(p), m = new Map();
+    for (const t of recs) {
+      const c = catOf(level, t); let a = m.get(c); if (!a) { a = new Array(Y.length).fill(null); m.set(c, a); }
+      t[7].forEach((v, i) => { if (v !== null) a[i] = (a[i] || 0) + v; });
+    }
+    const latest = a => { for (let i = Y.length - 1; i >= 0; i--) if (a[i] !== null) return a[i]; return 0; };
+    let cats = [...m.entries()].map(([code, vals]) => ({ code, vals, latest: latest(vals), abs: Math.max(...vals.map(v => Math.abs(v || 0))) }));
+    if (level === 0) cats.sort((a, b) => EP_ORDER.indexOf(a.code) - EP_ORDER.indexOf(b.code));
+    else cats.sort((a, b) => b.abs - a.abs);
+    return cats;
+  }
+
+  // ---- svg helpers ----
+  const svgNS = "http://www.w3.org/2000/svg";
+  const el = (n, a, parent) => { const e = document.createElementNS(svgNS, n); for (const k in a) e.setAttribute(k, a[k]); if (parent) parent.appendChild(e); return e; };
+  const h = (tag, cls, text, parent) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; if (parent) parent.appendChild(e); return e; };
+  const W = 900, m = { t: 26, r: 14, b: 70, l: 58 }, pw = W - m.l - m.r;
+  const band = pw / 15, barW = Math.min(24, band * 0.6), xS = i => m.l + band * i + (band - barW) / 2;
+  function xLabels(svg, baseY) {
+    Y.forEach((y, i) => {
+      const cx = xS(i) + barW / 2;
+      el("text", { class: "xlab", x: cx, y: baseY + 18, "text-anchor": "middle" }, svg).textContent = y;
+      el("text", { class: "xed", x: cx, y: baseY + 31, "text-anchor": "middle" }, svg).textContent = D.editionLabel[y];
+      el("text", { class: "xnote", x: cx, y: baseY + 43, "text-anchor": "middle" }, svg).textContent = D.passedBy[y];
+    });
+  }
+  function niceStep(range) { const raw = range / 6, p = 10 ** Math.floor(Math.log10(raw)), c = raw / p; return ([1, 2, 2.5, 5, 10].find(x => x >= c) || 10) * p; }
+
+  // one diverging stacked chart: positives up, negatives down. series: [{code, color, vals[], label(y), drill}]
+  function stackedChart(container, series, opts) {
+    const H = opts.height, ph = H - m.t - m.b;
+    const pos = Y.map((_, i) => series.reduce((a, s) => a + Math.max(0, s.vals[i] || 0), 0));
+    const neg = Y.map((_, i) => series.reduce((a, s) => a + Math.min(0, s.vals[i] || 0), 0));
+    const top0 = Math.max(0, ...pos), bot0 = Math.min(0, ...neg);
+    const step = niceStep((top0 - bot0) || 1), top = Math.ceil(top0 / step) * step || step;
+    const bot = bot0 < -0.3 * step ? Math.floor(bot0 / step) * step : (bot0 < 0 ? bot0 * 1.3 : 0);   // tiny negatives get a sliver, not a whole tick
+    const U = unitFor(Math.max(top, -bot));
+    const yS = v => m.t + (top - v) / (top - bot) * ph;
+    const svg = el("svg", { viewBox: `0 0 ${W} ${H}`, role: "img", "aria-label": opts.aria }, container);
+    const defs = el("defs", {}, svg);
+    const pid = "hatch-" + Math.random().toString(36).slice(2, 8);
+    const pat = el("pattern", { id: pid, width: 6, height: 6, patternUnits: "userSpaceOnUse", patternTransform: "rotate(45)" }, defs);
+    el("rect", { width: 2, height: 6, fill: "var(--hatch)" }, pat);
+    const grid = el("g", { class: "grid" }, svg), ticks = el("g", { class: "tick" }, svg);
+    for (let v = Math.ceil(bot / step) * step; v <= top + 1e-9; v += step) {
+      if (Math.abs(v) > 1e-9) el("line", { x1: m.l, x2: W - m.r, y1: yS(v), y2: yS(v) }, grid);
+      el("text", { x: m.l - 8, y: yS(v) + 4, "text-anchor": "end" }, ticks).textContent = (opts.signed && v > 0 ? "+" : "") + fmtU(v, U, Number.isInteger(v / U.div) ? 0 : U.d);
+    }
+    el("text", { class: "ylabel", x: m.l - 8, y: m.t - 11, "text-anchor": "end" }, svg).textContent = U.u;
+    const bars = el("g", {}, svg);
+    Y.forEach((y, i) => {
+      const x = xS(i), ps = pos[i], ns = neg[i], net = ps + ns;
+      const cpP = el("clipPath", { id: pid + "P" + i }, defs); el("rect", { x: x - 1, y: yS(ps), width: barW + 2, height: Math.max(0, yS(0) - yS(ps)) + 6, rx: 4 }, cpP);
+      const cpN = el("clipPath", { id: pid + "N" + i }, defs); el("rect", { x: x - 1, y: yS(0) - 6, width: barW + 2, height: Math.max(0, yS(ns) - yS(0)) + 6, rx: 4 }, cpN);
+      const gP = el("g", { "clip-path": `url(#${pid}P${i})` }, bars), gN = el("g", { "clip-path": `url(#${pid}N${i})` }, bars);
+      let aP = 0, aN = 0;
+      for (const s of series) {
+        const v = s.vals[i]; if (!v) continue;
+        let r;
+        const cls = "segm" + (s.drill ? "" : " nodrill") + (s.tail ? " tail" : "");
+        if (v > 0) { r = el("rect", { class: cls, x, y: yS(aP + v), width: barW, height: yS(aP) - yS(aP + v), fill: s.color, tabindex: 0 }, gP); aP += v; }
+        else { r = el("rect", { class: cls, x, y: yS(aN), width: barW, height: yS(aN + v) - yS(aN), fill: s.color, tabindex: 0 }, gN); aN += v; }
+        r.dataset.code = s.code; r.dataset.y = y;
+        const show = evt => opts.tip(r, s, i, evt, container, ps + Math.abs(ns)); 
+        r.addEventListener("pointerenter", show); r.addEventListener("pointermove", show); r.addEventListener("focus", () => show());
+        r.addEventListener("pointerleave", () => hideTip(container, r)); r.addEventListener("blur", () => hideTip(container, r));
+        if (s.drill) { r.addEventListener("click", () => s.drill()); r.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); s.drill(); } }); }
+        if (opts.onHover) { r.addEventListener("pointerenter", () => opts.onHover(s.code)); r.addEventListener("pointerleave", () => opts.onHover(null)); }
+      }
+      if (D.editionLabel[y] === "Entwurf") { const hg = el("g", { class: "hatch" }, bars); el("rect", { x, y: yS(ps), width: barW, height: Math.max(0, yS(ns) - yS(ps)), fill: `url(#${pid})` }, hg); }
+      if (ps !== 0 || ns !== 0) el("text", { class: "total", x: x + barW / 2, y: yS(ps) - 6, "text-anchor": "middle" }, svg).textContent = (opts.signed ? signed(net, v => fmtU(v, U, 0)) : fmtU(net, U, 0));
+    });
+    el("line", { class: "baseline", x1: m.l, x2: W - m.r, y1: yS(0), y2: yS(0) }, svg);
+    xLabels(svg, H - m.b);
+    const tip = h("div", "tip", null, container); tip.hidden = true;
+    return svg;
+  }
+  function hideTip(container, r) { const t = container.querySelector(".tip"); if (t) t.hidden = true; if (r) r.classList.remove("lift"); }
+  function placeTip(container, tip, r, evt) {
+    tip.hidden = false;
+    const cw = container.clientWidth, bb = r.getBoundingClientRect(), cb = container.getBoundingClientRect(), tw = tip.offsetWidth, th = tip.offsetHeight;
+    let left = bb.left - cb.left + bb.width + 10; if (left + tw > cw) left = bb.left - cb.left - tw - 10; if (left < 0) left = 8;
+    let topp = ((evt && evt.clientY) ? evt.clientY - cb.top : bb.top - cb.top) - th / 2; topp = Math.max(4, Math.min(topp, container.clientHeight - th - 4));
+    tip.style.left = left + "px"; tip.style.top = topp + "px"; r.classList.add("lift");
+  }
+  const row = (label, strong, rest) => { const d = h("div", "r"); d.append(document.createTextNode(label), Object.assign(document.createElement("b"), { textContent: strong }), document.createTextNode(rest || "")); return d; };
+
+  // ---- a level section ----
+  function renderSection(level, p) {
+    const cats = aggregate(level, p);
+    const card = h("section", "card"); card.dataset.level = level;
+    const plv = (level === 3 && p[2] === "-") ? 1 : level - 1;   // Titelgruppe level skipped: the parent is the Kapitel
+    const parentLabel = level === 0 ? "Gesamthaushalt" : catLabel(plv, p.slice(0, plv), p[plv], Y[Y.length - 1]);
+    const IN = ["Einzelplan", "Kapitel", "Titelgruppe", "Titel"];
+    h("p", "lvl", level === 0 ? "Ebene 1 · Einzelpläne" : level === 4 ? "Ebene 5 · Einzelner Titel" : `Ebene ${level + 1} · ${LEVEL_TITLE[level]} in ${IN[plv]}`, card);
+    const pcode = level === 0 ? "" : catCode(plv, p.slice(0, plv), p[plv]);
+    h("h2", null, (pcode ? pcode + " " : "") + parentLabel, card);
+    const total = cats.reduce((a, c) => a + (c.vals[Y.length - 1] || 0), 0), total26 = cats.reduce((a, c) => a + (c.vals[Y.length - 2] || 0), 0);
+    const Ut = unitFor(Math.abs(total));
+    h("p", "meta", `${kind === "A" ? "Ausgaben" : "Einnahmen"} ${Y[Y.length - 1]} (${D.editionLabel[Y[Y.length - 1]]}): ${fmtU(total, Ut)} ${Ut.u}, gegenüber ${Y[Y.length - 2]}: ${signed(total - total26, v => fmtU(v, Ut))} ${Ut.u} · ${cats.length} ${LEVEL_TITLE[level]}` + (level >= 3 && cats.length === 1 ? "" : ""), card);
+    const grid = h("div", "grid2", null, card), left = h("div", null, null, grid), right = h("div", null, null, grid);
+    // series: top N + Übrige
+    const useEp = level === 0, pal = isDark() ? PAL.dark : PAL.light;
+    const totalsAbs = Y.map((_, i) => cats.reduce((a, c) => a + Math.abs(c.vals[i] || 0), 0));
+    const visible = c => c.vals.some((v, i) => v !== null && totalsAbs[i] > 0 && Math.abs(v) / totalsAbs[i] >= MIN_SHARE);
+    const top = useEp ? cats : cats.slice(0, TOPN), tail = useEp ? [] : cats.slice(TOPN).filter(visible), rest = useEp ? [] : cats.slice(TOPN).filter(c => !visible(c));
+    const shown = top.concat(tail);
+    const color = c => useEp ? pal[c.code] : top.includes(c) ? CAT[top.indexOf(c) % CAT.length] : tail.includes(c) ? (tail.indexOf(c) % 2 ? "var(--tail-b)" : "var(--tail-a)") : "var(--rest)";
+    const drillTo = code => drill(level, p, code);
+    const series = shown.map(c => ({ code: c.code, color: color(c), vals: c.vals, drill: level < 4 ? () => drillTo(c.code) : null, tail: tail.includes(c) }));
+    if (rest.length) series.push({ code: "__rest", color: "var(--rest)", vals: Y.map((_, i) => rest.reduce((a, c) => a + (c.vals[i] || 0), 0)), drill: null, restCount: rest.length });
+    const tipMain = (r, s, i, evt, container, denom) => {
+      const tip = container.querySelector(".tip"); tip.replaceChildren(); const y = Y[i], v = s.vals[i];
+      const U = unitFor(Math.abs(v) || 1);
+      h("div", "v", `${fmtU(v, U)} ${U.u}`, tip);
+      const k = h("div", "k", null, tip); const sw = document.createElement("i"); sw.style.background = s.color; k.appendChild(sw);
+      k.appendChild(document.createTextNode(s.code === "__rest" ? `Übrige ${s.restCount} ${LEVEL_TITLE[level]} unter 0,1 % des Jahres` : `${catCode(level, p, s.code)} ${catLabel(level, p, s.code, y)}`.trim()));
+      tip.appendChild(row("", eur(v), ` · ${pct(100 * v / (denom || 1))} von ${parentLabel === "Gesamthaushalt" ? "Gesamt" : pcode}`));
+      if (i > 0) { const prev = s.vals[i - 1]; tip.appendChild(row(`gegenüber ${Y[i - 1]}: `, prev === null ? (v === null ? "–" : "neu") : prev === 0 ? signed(v - prev, x => fmtU(x, U) + " " + U.u) : signed(100 * (v / prev - 1), pct))); }
+      tip.appendChild(row("Fassung: ", `${D.editionLabel[y] === "Plan" ? "Haushaltsplan" : D.editionLabel[y]} ${y}`, `, ${D.passedByLong[y]}`));
+      placeTip(container, tip, r, evt);
+    };
+    const onHover = code => { card.querySelectorAll(".segm").forEach(r => r.classList.toggle("dim", !!code && r.dataset.code !== code)); card.querySelectorAll("tr.row").forEach(tr => tr.classList.toggle("sel", !!code && tr.dataset.code === code)); };
+    h("p", "ct", `${kind === "A" ? "Ausgaben" : "Einnahmen"} je Jahr`, left);
+    const c1 = h("div", "chart", null, left);
+    stackedChart(c1, series, { height: level === 0 ? 520 : 440, aria: `Gestapelte Balken je Jahr, ${LEVEL_TITLE[level]}`, tip: tipMain, onHover });
+    if (level === 0) renderTimeline(left);
+    h("p", "ct", "Veränderung gegenüber dem Vorjahr", left);
+    const c2 = h("div", "chart", null, left);
+    const dser = series.map(s => ({ ...s, vals: Y.map((_, i) => i === 0 ? null : ((s.vals[i] || 0) - (s.vals[i - 1] || 0)) || null) }));
+    stackedChart(c2, dser, { height: 380, signed: true, aria: "Veränderung je Jahr", onHover, tip: (r, s, i, evt, container) => {
+      const tip = container.querySelector(".tip"); tip.replaceChildren(); const y = Y[i], d = s.vals[i], v = s.code === "__rest" ? null : cats.find(c => c.code === s.code).vals, U = unitFor(Math.abs(d) || 1);
+      h("div", "v", `${signed(d, x => fmtU(x, U))} ${U.u}`, tip);
+      const k = h("div", "k", null, tip); const sw = document.createElement("i"); sw.style.background = s.color; k.appendChild(sw);
+      k.appendChild(document.createTextNode(s.code === "__rest" ? `Übrige ${s.restCount} ${LEVEL_TITLE[level]} unter 0,1 % des Jahres` : `${catCode(level, p, s.code)} ${catLabel(level, p, s.code, y)}`.trim()));
+      if (v) tip.appendChild(row(`${y} gegenüber ${Y[i - 1]}: `, v[i - 1] ? signed(100 * ((v[i] || 0) / v[i - 1] - 1), pct) : "neu", ` · ${eur(v[i] || 0)} nach ${eur(v[i - 1] || 0)}`));
+      placeTip(container, tip, r, evt);
+    } });
+    // table of all categories
+    h("p", "ct", `Alle ${LEVEL_TITLE[level]}, sortiert nach Größe`, right);
+    const wrapT = h("div", "tbl-wrap", null, right), tbl = h("table", "legend-table", null, wrapT);
+    const cg = h("colgroup", null, null, tbl); ["cn", "cv", "cs", "cd"].forEach(c => h("col", c, null, cg));
+    const thead = tbl.createTHead(), hr = thead.insertRow();
+    [["", "n"], [`${Y[Y.length - 1]} ${D.editionLabel[Y[Y.length - 1]]}, Mio. €`, ""], ["Anteil", ""], [`zu ${Y[Y.length - 2]}`, ""]].forEach(([t, cls]) => { const th = document.createElement("th"); th.textContent = t; th.className = cls; hr.appendChild(th); });
+    const tb = tbl.createTBody(); const Ul = unitFor(Math.max(1, ...cats.map(c => Math.abs(c.vals[Y.length - 1] || 0))));
+    [...cats].sort((a, b) => Math.abs(b.vals[Y.length - 1] || 0) - Math.abs(a.vals[Y.length - 1] || 0)).forEach(c => { const idx = cats.indexOf(c);
+      const tr = tb.insertRow(); tr.className = "row"; tr.dataset.code = c.code; tr.tabIndex = 0;
+      const tdn = tr.insertCell(); tdn.className = "n";
+      const sw = document.createElement("span"); sw.className = "sw"; sw.style.background = color(c); tdn.appendChild(sw);
+      const cd = h("span", "code", catCode(level, p, c.code)); if (cd.textContent) tdn.appendChild(cd);
+      h("span", "nm", catLabel(level, p, c.code, Y[Y.length - 1]), tdn);
+      const v = c.vals[Y.length - 1], v2 = c.vals[Y.length - 2];
+      const td1 = tr.insertCell(); td1.textContent = v === null ? "–" : fmtU(v, Ul); if (v < 0) td1.className = "neg";
+      tr.insertCell().textContent = v === null || !total ? "" : pct(100 * v / total);
+      const td3 = tr.insertCell(); td3.textContent = v === null ? "" : v2 === null ? "neu" : v2 === 0 ? "" : signed(100 * (v / v2 - 1), pct); if (v2 && v < v2) td3.className = "neg";
+      if (level < 4) { tr.addEventListener("click", () => drillTo(c.code)); tr.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); drillTo(c.code); } }); }
+      tr.addEventListener("mouseenter", () => onHover(c.code)); tr.addEventListener("mouseleave", () => onHover(null));
+    });
+    const tf = tbl.createTFoot().insertRow(); tf.insertCell().textContent = "Summe"; tf.cells[0].className = "n"; tf.insertCell().textContent = fmtU(total, Ul) + " " + Ul.u; tf.insertCell().textContent = "100 %"; tf.insertCell().textContent = total26 ? signed(100 * (total / total26 - 1), pct) : "";
+    if (level >= 3 && cats.length) { const t = D.titel.find(t => t[5] === kind && t[0] === p[0] && t[1] === p[1] && (level === 4 ? t[2] + t[3] === p[3] : true)); if (level === 4 && t) h("p", "meta", `Gruppe ${t[2]} (${t[2][0] === "4" ? "Personalausgaben" : t[2][0] === "5" ? "sächliche Verwaltungsausgaben" : t[2][0] === "6" ? "Zuweisungen und Zuschüsse" : t[2][0] === "7" ? "Baumaßnahmen" : t[2][0] === "8" ? "Investitionen" : t[2][0] === "9" ? "besondere Finanzierungsausgaben" : "Einnahmen"}), Funktion siehe Rohdaten · Zweckbestimmung: ${t[6]}`, card); }
+    return card;
+  }
+
+  // ---- government timeline (from v01) ----
+  function renderTimeline(container) {
+    const GOV = [{ from: "2013-01-01", to: "2017-06-27", cab: "Kabinett Kraft II", parties: ["spd", "gruene"], label: "SPD · Grüne" }, { from: "2017-06-27", to: "2022-06-28", cab: "Kabinette Laschet und Wüst I", parties: ["cdu", "fdp"], label: "CDU · FDP" }, { from: "2022-06-28", to: "2027-12-31", cab: "Kabinett Wüst II", parties: ["cdu", "gruene"], label: "CDU · Grüne" }];
+    const MP = [{ from: "2013-01-01", to: "2017-06-27", short: "MP Kraft" }, { from: "2017-06-27", to: "2021-10-27", short: "MP Laschet" }, { from: "2021-10-27", to: "2027-12-31", short: "MP Wüst" }];
+    const ELECT = [{ d: "2017-05-14" }, { d: "2022-05-15" }, { d: "2027-05-15", open: true }];
+    const PNAME = { cdu: "CDU", spd: "SPD", gruene: "Bündnis 90/Die Grünen", fdp: "FDP" };
+    const y0 = +Y[0];
+    const tX = iso => { const d = new Date(iso + "T00:00:00Z"), yr = d.getUTCFullYear(), s = Date.UTC(yr, 0, 1), e = Date.UTC(yr + 1, 0, 1); return m.l + band * (yr - y0 + (d - s) / (e - s)); };
+    h("p", "ct", "Landesregierung", container);
+    const c = h("div", "chart", null, container), HT = 78, sy = 24, sh = 14;
+    const svg = el("svg", { viewBox: `0 0 ${W} ${HT}`, role: "img", "aria-label": "Zeitleiste der Landesregierungen" }, c);
+    const defs = el("defs", {}, svg); const pat = el("pattern", { id: "hatch-tl", width: 6, height: 6, patternUnits: "userSpaceOnUse", patternTransform: "rotate(45)" }, defs); el("rect", { width: 2, height: 6, fill: "var(--surface)", opacity: 0.7 }, pat);
+    for (const g of GOV) { const x1 = tX(g.from), x2 = tX(g.to), grp = el("g", {}, svg); g.parties.forEach((pid, k) => el("rect", { x: x1, y: sy + k * sh / 2, width: x2 - x1, height: sh / 2, fill: `var(--p-${pid})` }, grp)); el("rect", { class: "tl-ring", x: x1, y: sy, width: x2 - x1, height: sh }, grp); el("title", {}, grp).textContent = `${g.cab}: ${g.parties.map(p => PNAME[p]).join(" und ")}`; el("text", { class: "tl-lab", x: (x1 + x2) / 2, y: sy - 8, "text-anchor": "middle" }, svg).textContent = g.label; }
+    const eo = ELECT.find(e => e.open); const og = el("g", { class: "tl-open" }, svg); el("rect", { x: tX(eo.d), y: sy, width: tX("2027-12-31") - tX(eo.d), height: sh }, og);
+    for (const e of ELECT) el("line", { class: "tl-tick", x1: tX(e.d), x2: tX(e.d), y1: sy - 4, y2: sy + sh + 4, "stroke-dasharray": e.open ? "2 2" : "" }, svg);
+    const my = sy + sh + 18;
+    for (const p of MP) { const x1 = tX(p.from), x2 = tX(p.to); el("line", { x1, x2, y1: my, y2: my, stroke: "var(--axis)" }, svg); el("line", { x1, x2: x1, y1: my - 4, y2: my + 4, stroke: "var(--axis)" }, svg); el("text", { class: "tl-sub", x: (x1 + x2) / 2, y: my + 15, "text-anchor": "middle" }, svg).textContent = p.short; }
+    h("p", "tl-cap", "Streifen: Koalitionsparteien. Striche: Landtagswahlen 2017, 2022, gestrichelt 2027 (Termin offen). Schraffiert: nach der Wahl 2027 offen.", container);
+  }
+
+  // ---- navigation ----
+  const sections = document.getElementById("sections"), crumbs = document.getElementById("crumbs");
+  function drill(level, p, code) {
+    const np = p.slice(0, level); np.push(code);
+    if (level === 1 && !hasTitelgruppen(np)) np.push("-");   // no Titelgruppe in this Kapitel: skip the level
+    setPath(np, true);
+  }
+  function setPath(np, scroll) {
+    path = np; location.hash = encodeURI(kind + "/" + path.join("/"));
+    render(scroll);
+  }
+  function render(scroll) {
+    if (path.length === 2 && !hasTitelgruppen(path)) path.push("-");   // direct links: skip the Titelgruppe level like a click does
+    sections.replaceChildren(); crumbs.replaceChildren();
+    const levelsToRender = path.length + 1;
+    let last = null;
+    for (let lv = 0; lv < levelsToRender && lv <= 4; lv++) {
+      if (lv === 2 && path[2] === "-") continue;
+      last = renderSection(lv, path.slice(0, lv)); sections.appendChild(last);
+    }
+    // breadcrumb
+    const crumb = (label, lv, current) => { const b = h("button", null, label); b.type = "button"; if (current) b.setAttribute("aria-current", "true"); b.addEventListener("click", () => setPath(path.slice(0, lv), true)); crumbs.appendChild(b); };
+    crumb("Gesamthaushalt · " + (kind === "A" ? "Ausgaben" : "Einnahmen"), 0, path.length === 0);
+    path.forEach((code, i) => { if (code === "-") return; h("span", "sep", "›", crumbs); crumb(`${catCode(i, path.slice(0, i), code)} ${catLabel(i, path.slice(0, i), code, Y[Y.length - 1])}`.trim(), i + 1, i === path.length - 1); });
+    if (scroll && last && path.length) last.scrollIntoView({ behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "start" });
+  }
+  function readHash() {
+    const hsh = decodeURI(location.hash.replace(/^#/, "")); if (!hsh) return { k: "A", p: [] };
+    const parts = hsh.split("/"); const k = parts[0] === "E" ? "E" : "A";
+    return { k, p: parts.slice(1).filter(Boolean).slice(0, 4) };
+  }
+  document.getElementById("kind-A").addEventListener("click", () => switchKind("A"));
+  document.getElementById("kind-E").addEventListener("click", () => switchKind("E"));
+  function switchKind(k) { if (k === kind) return; kind = k; document.getElementById("kind-A").setAttribute("aria-pressed", String(k === "A")); document.getElementById("kind-E").setAttribute("aria-pressed", String(k === "E")); setPath(path.filter((c, i) => i < 2), false); }
+  window.addEventListener("hashchange", () => { const { k, p } = readHash(); if (k !== kind || p.join("/") !== path.join("/")) { kind = k; document.getElementById("kind-A").setAttribute("aria-pressed", String(k === "A")); document.getElementById("kind-E").setAttribute("aria-pressed", String(k === "E")); path = p; render(true); } });
+  if (window.matchMedia) window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => render(false));
+
+  // ---- load ----
+  // ---- load (data is inlined by scripts/build_pages.py) ----
+  try {
+    D = JSON.parse(document.getElementById("data").textContent); Y = D.years; N = Y.length;
+    document.getElementById("status").remove();
+    const { k, p } = readHash(); kind = k; path = p;
+    document.getElementById("kind-A").setAttribute("aria-pressed", String(k === "A")); document.getElementById("kind-E").setAttribute("aria-pressed", String(k === "E"));
+    render(path.length > 0);
+  } catch (e) { document.getElementById("status").textContent = "Daten konnten nicht geladen werden (" + e.message + ")."; }
+})();
+</script>
+</body>
+</html>

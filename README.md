@@ -2,9 +2,10 @@
 
 Archive of the official state budgets of North Rhine-Westphalia (*Haushaltspläne des Landes NRW*),
 2002 to the 2027 draft, with a combined CSV of all Rohdaten 2013–2027, name tables, and a static
-explorer site. As of November 2026 the site has three pages: v01, expenditure per Einzelplan with a
-government timeline; v02, the drill-down from the whole budget to the single Titel for revenue and
-expenditure; v03, the same with every level visible at once.
+explorer site. As of December 2026 the site has four pages, each a single HTML file that works without a server:
+v01, expenditure per Einzelplan with a government timeline; v02, the drill-down from the whole budget
+to the single Titel; v03, the same with every level visible at once; v04, the v03 page on
+crossfilter semantics: every view is a filter, selections combine, all other views follow.
 
 ## Goal
 
@@ -28,9 +29,10 @@ of the Global Burden of Disease data built with the same intent.
 |---|---|
 | `data/haushaltsplan/<edition>/` | One directory per edition (`2013`, `2015_Nachtrag_2`, `2027_Entwurf`): official full PDF (2012 on), Rohdaten `.xls` plus `.xlsx` (2013 on), per-Kapitel PDFs and a merged `*_zusammengefuegt.pdf` where no official full PDF exists; `manifest.json` and `urls.txt` list every portal URL |
 | `data/haushaltsplan_rohdaten_2013-2027.csv` | All 30 Rohdaten sheets stacked, zero-padded codes, one row per edition and Titel |
-| `data/code_lists/` | `kapitel_names.csv` per year with a `source` column, `kapitel_names_overrides.csv` for hand-checked names, `titelgruppe_names.csv` from the 2026 PDF |
-| `scripts/` | Crawler, downloader, PDF merger, CSV combiner, name scrapers, `build_v02_data.py`, and `build_chart.py` with its inputs for v01 |
-| `docs/` | GitHub Pages root: `index.html` lists versions, `v01.html` is generated, `v02.html` and `v03.html` are source and read `data/v02.json`. Published copy of v01: https://claude.ai/artifact/FgKBvki6B4sbafex7YBYoA |
+| `data/code_lists/` | `kapitel_names.csv` per year with a `source` column, `kapitel_names_overrides.csv` for hand-checked names, `titelgruppe_names.csv` from the 2026 PDF, `hauptgruppen.csv` and `hauptfunktionen.csv` from the plan's overview tables |
+| `data/explorer_data.json` | One record per Titel (codes, Funktion, latest name, a value per year, null where absent) plus all name tables; built from the CSV, inlined into the explorer pages |
+| `scripts/` | Crawler, downloader, PDF merger, CSV combiner, name scrapers, `build_explorer_data.py`, `build_pages.py`, `templates/v02..v04.html` (the explorer sources), `vendor/` (crossfilter2 with its licence), and `build_chart.py` with its inputs for v01 |
+| `docs/` | GitHub Pages root, all generated: `index.html` lists versions, `v01.html` to `v04.html` are self-contained pages with the data inlined. Published copy of v01: https://claude.ai/artifact/FgKBvki6B4sbafex7YBYoA |
 | `GBD_TAKEAWAYS.md`, `PLAN_v02.md`, `PLAN_history.md` | Design playbook; design record of v02; proposal for extending the data back in time |
 
 ## Getting started
@@ -60,12 +62,13 @@ for f in data/haushaltsplan/*/*.xls; do soffice --headless --convert-to xlsx --o
 python3 scripts/combine_rohdaten.py                                # -> data/haushaltsplan_rohdaten_2013-2027.csv
 python3 scripts/scrape_kapitel_names.py                            # -> data/code_lists/kapitel_names.csv
 python3 scripts/extract_titelgruppe_names.py data/haushaltsplan/2026/HHP-2026-Gesamtdokument.pdf 2026
-python3 scripts/build_v02_data.py                                  # -> docs/data/v02.json, checked against the CSV totals
+python3 scripts/build_explorer_data.py                             # -> data/explorer_data.json, checked against the CSV totals
+python3 scripts/build_pages.py                                     # -> docs/v02.html, v03.html, v04.html with the data (v04: and crossfilter) inlined
 python3 scripts/build_chart.py scripts/chart_data.json scripts/palette_final.json docs/v01.html
 ```
 
-v02 fetches its data file, so it needs a web server: locally `python3 -m http.server` inside `docs/`.
-Publishing: in the repository settings choose Pages → Deploy from a branch → `main`, folder `/docs`;
+Every page in `docs/` is one self-contained file: open it from disk, attach it to an e-mail or send it
+through a messenger. Publishing: in the repository settings choose Pages → Deploy from a branch → `main`, folder `/docs`;
 `docs/.nojekyll` keeps GitHub from preprocessing the pages.
 
 ## Key concepts
@@ -111,15 +114,24 @@ Choices made so far:
 - v03 keeps all four level sections on the page: unfiltered they show the whole budget split at that level,
   keyed by the full code path, so Kapitel, Titelgruppen and Titel of different parents can sit side by side;
   a selection highlights its own level and filters only the levels below.
-- `docs/data/v02.json` holds one record per Titel with a value per year and null where the Titel is absent;
-  v02 and v03 share it.
+- `data/explorer_data.json` holds one record per Titel with a value per year and null where the Titel is absent;
+  `build_pages.py` inlines it into every explorer page, about 3.5 MB each, so no page needs a server.
+- v04 keeps v03's page as it is (stacked bars per year, government timeline, edition and coalition labels,
+  all levels on the page, tail rule, tables) and adds Hauptgruppen and Hauptfunktionen as two cross-cut views.
+  Underneath, the path logic is replaced by the crossfilter library: one record per Titel and year, one
+  dimension per view, group values are per-year sums plus record counts so "absent" stays distinct from 0.
+  A click toggles a category; several in one view combine as "any of", views combine as "all of", and every
+  view shows the sums under all other views' selections while its own selection is highlighted and the rest
+  dimmed, which is crossfilter's rule. Years stay on the x axis everywhere and are not a filter.
+  Einnahmen/Ausgaben is a one-value dimension; switching it drops Hauptgruppe, Titelgruppe and Titel
+  selections, which belong to one side of the budget. The selection lives in the URL hash.
 - Explorer versions stay side by side as `docs/vNN.html`; `v01.html` is generated from a template, `v02.html` is source.
 
 ## Next steps, candidates in rough order
 
 Picked one at a time at the start of a session, never pre-built. Each must be usable on its own.
 
-1. Gruppe and Funktion name tables (federal standard lists, the same for every Land).
+1. Gruppe and Funktion names at the 3-digit level (Hauptgruppen and Hauptfunktionen are done).
 2. Two-year comparison in v02: pick year A and B, every table shows A → B and the change.
 3. Gruppe and Funktion as alternative slicings of the same selection, beside the organisational path.
 4. Time trail per Titel: Plan, Nachträge, next year's `ansatz_vorjahr`, `ist_vorvorjahr` two years later.
@@ -127,6 +139,7 @@ Picked one at a time at the start of a session, never pre-built. Each must be us
 
 ## Known gaps (as of November 2026)
 
+- 26 Titel carry a Funktion starting with 9, which has no Hauptfunktion name; v04 lists them as HF 9 ohne Bezeichnung.
 - Titelgruppe names come from the 2026 PDF only; 7 % of Titelgruppen with 2026 data have none, and a number reused
   for another purpose in an earlier year shows the 2026 name.
 - `scripts/chart_data.json` and `scripts/palette_final.json` came from one-off scripts outside the repo; rebuilding

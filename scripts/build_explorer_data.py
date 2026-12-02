@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Build docs/data/v02.json for the drill-down explorer (docs/v02.html).
+"""Build data/explorer_data.json, the data behind the explorer pages v02, v03 and v04 (inlined by build_pages.py).
 
 One record per Titel key (einzelplan, kapitel, gruppe, zaehlnummer) over the last edition of each year
 2013-2027, revenue and expenditure alike, with null where the Titel does not exist in that year
@@ -14,7 +14,7 @@ HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.join(HERE, "..
 CSV = os.path.join(ROOT, "data", "haushaltsplan_rohdaten_2013-2027.csv")
 KAP = os.path.join(ROOT, "data", "code_lists", "kapitel_names.csv")
 CD = json.load(open(os.path.join(HERE, "chart_data.json"), encoding="utf-8"))
-OUT = os.path.join(ROOT, "docs", "data", "v02.json")
+OUT = os.path.join(ROOT, "data", "explorer_data.json")
 
 years = [str(y) for y in CD["years"]]; yi = {y: i for i, y in enumerate(years)}
 recs = {}   # key -> [ep, kap, gruppe, zn, tg, kind, name_latest, values[]]
@@ -24,17 +24,21 @@ for r in csv.DictReader(open(CSV, encoding="utf-8")):
     rec = recs.get(key)
     if rec is None:
         rec = recs[key] = [r["einzelplan"], r["kapitel"], r["gruppe"], r["zaehlnummer"], r["titelgruppe"],
-                           "E" if r["gruppe"] < "400" else "A", "", [None] * len(years), 0]
+                           "E" if r["gruppe"] < "400" else "A", "", [None] * len(years), 0, r["funktion"]]
     v = float(r["ansatz_jahr"] or 0); v = int(v) if v.is_integer() else round(v, 2)
     rec[7][yi[r["jahr"]]] = v
-    if int(r["jahr"]) >= rec[8]: rec[6] = r["zweckbestimmung"].strip(); rec[8] = int(r["jahr"])
-titel = [rec[:8] for _, rec in sorted(recs.items())]
+    if int(r["jahr"]) >= rec[8]: rec[6] = r["zweckbestimmung"].strip(); rec[8] = int(r["jahr"]); rec[9] = r["funktion"]
+titel = [rec[:8] + [rec[9]] for _, rec in sorted(recs.items())]
 
 TG = os.path.join(ROOT, "data", "code_lists", "titelgruppe_names.csv")
 tg_names = {}
 if os.path.exists(TG):
     for r in csv.DictReader(open(TG, encoding="utf-8")):
         tg_names[r["einzelplan"] + r["kapitel"] + r["titelgruppe"]] = r["name"]
+def code_list(name):
+    f = os.path.join(ROOT, "data", "code_lists", name)
+    return {r["code"]: r["name"] for r in csv.DictReader(open(f, encoding="utf-8"))} if os.path.exists(f) else {}
+hauptgruppen, hauptfunktionen = code_list("hauptgruppen.csv"), code_list("hauptfunktionen.csv")
 kap_names = collections.defaultdict(dict)
 for r in csv.DictReader(open(KAP, encoding="utf-8")):
     kap_names[r["jahr"]][r["einzelplan"] + r["kapitel"]] = r["name"]
@@ -53,7 +57,8 @@ out = {
     "years": years, "editionLabel": CD["editionLabel"], "passedBy": CD["passedBy"], "passedByLong": CD["passedByLong"],
     "einzelplanNames": CD["names"], "einzelplanLatest": CD["latestName"], "families": CD["families"],
     "kapitelNames": kap_names, "titelgruppeNames": tg_names,
-    "fields": ["einzelplan", "kapitel", "gruppe", "zaehlnummer", "titelgruppe", "kind", "name", "values"],
+    "hauptgruppen": hauptgruppen, "hauptfunktionen": hauptfunktionen,
+    "fields": ["einzelplan", "kapitel", "gruppe", "zaehlnummer", "titelgruppe", "kind", "name", "values", "funktion"],
     "titel": titel,
 }
 json.dump(out, open(OUT, "w", encoding="utf-8"), ensure_ascii=False, separators=(",", ":"))

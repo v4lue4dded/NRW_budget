@@ -1,0 +1,11 @@
+code,name,kind,source
+0,Einnahmen aus Steuern und steuerähnlichen Abgaben,E,HHP 2026 Gruppierungsübersicht
+1,"Verwaltungseinnahmen, Einnahmen aus Schuldendienst und dgl.",E,HHP 2026 Gruppierungsübersicht
+2,Einnahmen aus Zuweisungen und Zuschüssen mit Ausnahme für Investitionen,E,HHP 2026 Gruppierungsübersicht
+3,"Einnahmen aus Schuldenaufnahmen, aus Zuweisungen und Zuschüssen für Investitionen, besondere Finanzierungseinnahmen",E,HHP 2026 Gruppierungsübersicht; wrapped line completed from the Haushaltssystematik
+4,Personalausgaben,A,HHP 2026 Gruppierungsübersicht
+5,Sächliche Verwaltungsausgaben und Ausgaben für den Schuldendienst,A,HHP 2026 Gruppierungsübersicht
+6,Ausgaben für Zuweisungen und Zuschüsse mit Ausnahme für Investitionen,A,HHP 2026 Gruppierungsübersicht
+7,Baumaßnahmen,A,HHP 2026 Gruppierungsübersicht
+8,Sonstige Ausgaben für Investitionen und Investitionsförderungsmaßnahmen,A,HHP 2026 Gruppierungsübersicht
+9,Besondere Finanzierungsausgaben,A,HHP 2026 Gruppierungsübersicht
