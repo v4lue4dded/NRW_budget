@@ -29,8 +29,8 @@ of the Global Burden of Disease data built with the same intent.
 | `data/code_lists/` | `kapitel_names.csv` per year with a `source` column, `kapitel_names_overrides.csv` for hand-checked names, `titelgruppe_names.csv` from the 2026 PDF, `hauptgruppen.csv` and `hauptfunktionen.csv` from the plan's overview tables |
 | `data/explorer_data.json` | One record per Titel (codes, Funktion, latest name, a value per year, null where absent) plus all name tables; built from the CSV, inlined into the explorer pages |
 | `scripts/` | Crawler, downloader, PDF merger, CSV combiner, name scrapers, `build_explorer_data.py`, `build_pages.py`, `templates/v02..v06.html` (the explorer sources), `vendor/` (crossfilter2 with its licence), `build_chart.py` with its inputs for v01 |
-| `docs/` | GitHub Pages root, all generated: `index.html` lists the versions, `v01.html` to `v06.html` are self-contained pages. Published copy of v01: https://claude.ai/artifact/FgKBvki6B4sbafex7YBYoA |
-| `GBD_TAKEAWAYS.md`, `PLAN_v02.md`, `PLAN_history.md` | Design playbook; design record of v02; shelved proposal for extending the data back in time |
+| `docs/` | GitHub Pages root, all generated: `index.html` lists the versions, `v01.html` to `v06.html` are self-contained pages. Live at https://v4lue4dded.github.io/NRW_budget/ |
+| `GBD_TAKEAWAYS.md` | Design playbook, distilled from the sibling GBD explorer |
 
 ## Getting started
 
@@ -65,14 +65,16 @@ python3 scripts/build_chart.py scripts/chart_data.json scripts/palette_final.jso
 ```
 
 Every page in `docs/` is one self-contained file: open it from disk, attach it to an e-mail or send it
-through a messenger. Publishing: in the repository settings choose Pages → Deploy from a branch → `main`,
-folder `/docs`; `docs/.nojekyll` keeps GitHub from preprocessing the pages.
+through a messenger. GitHub Pages serves `docs/` from `main` at https://v4lue4dded.github.io/NRW_budget/ after
+each push; `docs/.nojekyll` keeps GitHub from preprocessing the pages.
 
 ## Key concepts
 
 - Organisational hierarchy: Gesamthaushalt → Einzelplan (ministry, 2 digits) → Kapitel (3) → Titel. A Titel is
   `Gruppe` (3 digits) plus `Zählnummer` (2). Zählnummer 60–99 puts the title in the Titelgruppe of that number, a
-  purpose bracket local to its Kapitel; 45 % of titles are in one.
+  purpose bracket local to its Kapitel; 45 % of titles are in one, the rest form the bucket "Titel ohne Titelgruppe"
+  (key `ohne`). Sizes: 17 Einzelpläne, 2 to 65 Kapitel each (06 holds every university), a median of 21 and up to
+  333 Titel per Kapitel.
 - Economic classification, a cross-cut valid everywhere: Gruppe below 400 is revenue, 400 and above expenditure;
   the first digit is the Hauptgruppe (4 personnel, 5 operating costs and interest, 6 transfers, 7 construction,
   8 other investment, 9 special financing). `Funktion` (3 digits) classifies purpose the same way; its first digit
@@ -144,6 +146,18 @@ Picked one at a time at the start of a session, never pre-built. Each must be us
 3. Gruppe and Funktion as full slicings of the same selection, beside the organisational path.
 4. Time trail per Titel: Plan, Nachträge, next year's `ansatz_vorjahr`, `ist_vorvorjahr` two years later.
 5. Haushaltsrechnungen (actuals) and, much later, other Bundesländer.
+
+Extending the data back in time, shelved in November 2026 until asked for. Structured Titel-level data before
+2013 does not exist publicly; what exists without parsing is the restated previous-year columns of the 2013
+sheet (Ansatz 2012, Ist 2011), the Haushaltsrechnung spreadsheets 2012–2024 (Soll and Ist per Titel, same
+portal, columns unverified) and the coarse Destatis/IT.NRW Länder statistics. Before that the per-Kapitel
+PDFs 2002–2011 are text, one regular line per Titel (`GGG ZZ FFF Zweckbestimmung … Ansatz Y, Ansatz Y-1,
+Differenz, Ist Y-2`, `—` for empty) with printed Titelgruppe, Kapitel and Einzelplan sums to assert against.
+Recommended order: `ist_vorvorjahr` and `ansatz_vorjahr` as a second measure (no parsing); the
+Haushaltsrechnung sheets; Einzelplan-level 2002–2011 from the one-page overviews; Titel-level parsing of the
+Kapitel PDFs only if the old years prove wanted. Caveats: pre-2013 Nachträge print only the amended Kapitel,
+and Einzelplan and Kapitel numbering also changed in 2005 and 2010. Open: how far back matters, and
+whether Ist is wanted as well as Ansatz.
 
 ## Known gaps (as of December 2026)
 

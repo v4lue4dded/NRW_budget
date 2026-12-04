@@ -13,7 +13,6 @@
 - Test a page in the browser tool: it refuses `file://` URLs, so serve `docs/` locally (`cd docs && python3 -m http.server 8765`) and open `http://127.0.0.1:8765/vNN.html`; the built pages themselves need no server.
 - Rebuild v01: `python3 scripts/build_chart.py scripts/chart_data.json scripts/palette_final.json docs/v01.html`
 - Syntax-check a page before publishing: extract the last `<script>` body and run `new Function(js)` with bun.
-- Republishing v01 with the Artifact tool: same file path keeps the existing URL.
 
 ## Conventions
 - Edition directories and the CSV `edition` column use `<year>`, `<year>_Nachtrag_<n>`, `<year>_Entwurf`.
