@@ -130,7 +130,10 @@ Choices made so far:
   section, closed by default. Matching is subsequence matching as in PyCharm's Search Everywhere: the query's
   characters must occur in the label in that order, gaps allowed, case and diacritics ignored, spaces in the query
   dropped; ranking prefers hits at word starts, contiguous runs, a tight window, an early start, short labels and
-  coarse levels. A chosen hit toggles the category exactly like a click on its bar. Titel, Titelgruppen and
+  coarse levels, and ties go to the coarser level in the order Hauptfunktionen, Hauptgruppen, Einzelpläne,
+  Kapitel, Titelgruppen, Titel. A chosen hit toggles the category exactly like a click on its bar; the list stays open with selected hits
+  tinted, so several hits can be taken in a row, for instance every Kapitel on road building across the
+  Ressort changes. Titel, Titelgruppen and
   Hauptgruppen of the other side (Einnahmen vs Ausgaben) are left out of the hits.
 - Explorer versions stay side by side as `docs/vNN.html`; `v01.html` is generated from a template, `v02.html` is source.
 

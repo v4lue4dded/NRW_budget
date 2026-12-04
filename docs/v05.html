@@ -8,9 +8,9 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,600&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
 <style>
 :root { color-scheme: light; --page: #f1f3f5; --surface: #fafbfc; --ink: #15181b; --ink-2: #4b5259; --muted: #7d858d; --grid: #e3e6e9; --axis: #c5cacf; --ring: rgba(21,24,27,0.12); --tip-bg: #ffffff; --accent: #0d53af; --hatch: rgba(250,251,252,0.55); --rest: #9aa0a6; --tail-a: #c9cdd2; --tail-b: #aeb4ba;
-  --p-cdu: #111111; --p-spd: #e3000f; --p-gruene: #46962b; --p-fdp: #ffed00; }
+  --sel-bg: #f6eedb; --p-cdu: #111111; --p-spd: #e3000f; --p-gruene: #46962b; --p-fdp: #ffed00; }
 @media (prefers-color-scheme: dark) { :root { color-scheme: dark; --page: #0e1012; --surface: #17191c; --ink: #f2f4f6; --ink-2: #b7bec5; --muted: #8b9299; --grid: #2a2e33; --axis: #3b4147; --ring: rgba(255,255,255,0.12); --tip-bg: #22262a; --accent: #4d97de; --hatch: rgba(23,25,28,0.55); --rest: #6b7177; --tail-a: #3d4248; --tail-b: #5056
-  --p-cdu: #5a6066; --p-spd: #ff3b47; --p-gruene: #5db43a; --p-fdp: #ffe600; } }
+  --sel-bg: #3d3522; --p-cdu: #5a6066; --p-spd: #ff3b47; --p-gruene: #5db43a; --p-fdp: #ffe600; } }
 * { box-sizing: border-box; }
 body { margin: 0; background: var(--page); color: var(--ink); font-family: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif; font-size: 14px; line-height: 1.45; }
 .wrap { max-width: 1240px; margin: 0 auto; padding-block: 24px 48px; padding-inline: 20px; }
@@ -101,6 +101,8 @@ svg { display: block; width: 100%; height: auto; font-family: inherit; }
 .sres[hidden] { display: none; }
 .sres .opt { display: flex; gap: 10px; align-items: baseline; width: 100%; max-width: none; white-space: normal; overflow: visible; text-align: left; font: inherit; font-size: 13px; line-height: 1.35; color: var(--ink); background: none; border: 0; border-radius: 6px; padding: 5px 8px; cursor: pointer; }
 .sres .opt:hover, .sres .opt.act { background: color-mix(in oklab, var(--ink) 8%, transparent); }
+.sres .opt.sel { background: var(--sel-bg); }
+.sres .opt.sel:hover, .sres .opt.sel.act { background: color-mix(in oklab, var(--sel-bg), var(--ink) 10%); }
 .sres .typ { flex: none; width: 13ch; font-size: 11px; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: var(--muted); }
 .sres .lab { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 .sres .on { flex: none; margin-left: auto; font-size: 11px; color: var(--accent); font-weight: 600; }
@@ -114,7 +116,7 @@ svg { display: block; width: 100%; height: auto; font-family: inherit; }
   <header>
     <div>
       <h1>Landeshaushalt NRW Suche und Kreuzfilter</h1>
-      <p class="sub">Wie v04: alle Ebenen auf einmal mit Kreuzfilter, 2013 bis 2027, jeweils die zuletzt beschlossene Fassung, alle Beträge in Millionen Euro. Ein Klick auf einen Balken oder eine Tabellenzeile wählt die Kategorie aus, ein zweiter Klick hebt sie auf; mehrere Auswahlen in derselben Ansicht gelten als „eine davon“, Auswahlen in verschiedenen Ansichten als „alle zugleich“, und jede Ansicht zeigt, was die anderen übrig lassen. Neu: das Suchfeld findet jede Kategorie aller Ebenen, auch mit Bruchstücken in der richtigen Reihenfolge („schubild“ findet „05 Ministerium für Schule und Bildung“), und ein Treffer kommt zur Auswahl dazu. Die Veränderung gegenüber dem Vorjahr ist je Abschnitt zuschaltbar.</p>
+      <p class="sub">Wie v04: alle Ebenen auf einmal mit Kreuzfilter, 2013 bis 2027, jeweils die zuletzt beschlossene Fassung, alle Beträge in Millionen Euro. Ein Klick auf einen Balken oder eine Tabellenzeile wählt die Kategorie aus, ein zweiter Klick hebt sie auf; mehrere Auswahlen in derselben Ansicht gelten als „eine davon“, Auswahlen in verschiedenen Ansichten als „alle zugleich“, und jede Ansicht zeigt, was die anderen übrig lassen. Neu: das Suchfeld findet jede Kategorie aller Ebenen, auch mit Bruchstücken in der richtigen Reihenfolge („schubild“ findet „05 Ministerium für Schule und Bildung“), und ein Treffer kommt zur Auswahl dazu; die Trefferliste bleibt offen, schon ausgewählte Treffer sind beige hinterlegt, ein zweiter Klick nimmt sie wieder heraus. Die Veränderung gegenüber dem Vorjahr ist je Abschnitt zuschaltbar.</p>
     </div>
     <div class="seg" role="group" aria-label="Einnahmen oder Ausgaben">
       <button type="button" id="kind-A" aria-pressed="true">Ausgaben</button>
@@ -468,7 +470,9 @@ svg { display: block; width: 100%; height: auto; font-family: inherit; }
   // ---- search over every category of every view ----
   // Subsequence matching as in PyCharm's Search Everywhere: the query's characters must appear in the label in this
   // order, gaps allowed ("schubild" finds "05 Ministerium für Schule und Bildung"); spaces in the query are ignored.
-  // Ranking prefers hits at word starts, contiguous runs, a tight match window, an early start, short labels and coarse levels.
+  // Ranking prefers hits at word starts, contiguous runs, a tight match window, an early start, short labels and coarse
+  // levels; ties go to the coarser level in the order Hauptfunktionen, Hauptgruppen, Einzelpläne, Kapitel, Titelgruppen, Titel.
+  const RANK = { hf: 0, hg: 1, ep: 2, kap: 3, tg: 4, titel: 5 };
   function fold(str) {   // lower case without diacritics; map[i] = index in the original string
     const t = [], map = [];
     for (let i = 0; i < str.length; i++) {
@@ -502,12 +506,13 @@ svg { display: block; width: 100%; height: auto; font-family: inherit; }
   }
   const sIn = document.getElementById("q"), sRes = document.getElementById("q-res");
   const closeSearch = () => { sRes.hidden = true; sRes.replaceChildren(); sIn.setAttribute("aria-expanded", "false"); hits = []; active = -1; };
-  function runSearch() {
+  function runSearch(keep) {   // keep: re-run after a pick, preserving the highlighted row and the scroll position
+    const prevActive = active, prevScroll = sRes.scrollTop;
     const q = fold(sIn.value).t.replace(/\s+/g, ""); hits = []; active = -1; sRes.replaceChildren();
     if (!q) { closeSearch(); return; }
     const bit = kind === "A" ? 1 : 2, order = Object.fromEntries(VIEWS.map((v, i) => [v.d, i]));
-    for (const it of ITEMS) { if (!(it.kinds & bit)) continue; const m = fuzzy(q, it.norm); if (m) { m.score += 10 * q.length / it.norm.length + (VIEWS.length - order[it.d]); hits.push({ it, m }); } }
-    hits.sort((a, b) => b.m.score - a.m.score || order[a.it.d] - order[b.it.d] || a.it.label.length - b.it.label.length);
+    for (const it of ITEMS) { if (!(it.kinds & bit)) continue; const m = fuzzy(q, it.norm); if (m) { m.score += 10 * q.length / it.norm.length + (VIEWS.length - RANK[it.d]); hits.push({ it, m }); } }
+    hits.sort((a, b) => b.m.score - a.m.score || RANK[a.it.d] - RANK[b.it.d] || a.it.label.length - b.it.label.length);
     const total = hits.length; hits = hits.slice(0, 40);
     hits.forEach((hit, i) => {
       const b = h("button", "opt", null, sRes); b.type = "button"; b.setAttribute("role", "option"); b.id = "q-opt-" + i;
@@ -519,17 +524,19 @@ svg { display: block; width: 100%; height: auto; font-family: inherit; }
         if (k === L.length || mk !== inMark) { if (buf) { if (inMark) h("mark", null, buf, lab); else lab.appendChild(document.createTextNode(buf)); } buf = ""; inMark = mk; }
         if (k < L.length) buf += L[k];
       }
-      if (filters[hit.it.d].has(hit.it.key)) h("span", "on", "ausgewählt", b);
+      if (filters[hit.it.d].has(hit.it.key)) { b.classList.add("sel"); h("span", "on", "ausgewählt", b); }
       b.addEventListener("mousedown", e => e.preventDefault());   // keep the focus in the input
       b.addEventListener("click", () => pick(i));
     });
     if (!hits.length) h("div", "srnote", "Keine Kategorie passt.", sRes);
     else if (total > hits.length) h("div", "srnote", `${de(total, 0)} Treffer, die ${hits.length} besten.`, sRes);
     sRes.hidden = false; sIn.setAttribute("aria-expanded", "true");
+    if (keep) { if (prevActive >= 0 && prevActive < hits.length) setActive(prevActive); sRes.scrollTop = prevScroll; }
   }
   function setActive(i) { active = i; sRes.querySelectorAll(".opt").forEach((b, k) => b.classList.toggle("act", k === i)); if (i >= 0) { sIn.setAttribute("aria-activedescendant", "q-opt-" + i); sRes.children[i].scrollIntoView({ block: "nearest" }); } else sIn.removeAttribute("aria-activedescendant"); }
-  function pick(i) { const hit = hits[i]; if (!hit) return; sIn.value = ""; closeSearch(); toggle(hit.it.d, hit.it.key); }
-  sIn.addEventListener("input", runSearch);
+  // a pick toggles the category and leaves the list open, so several hits can be taken or removed in a row
+  function pick(i) { const hit = hits[i]; if (!hit) return; toggle(hit.it.d, hit.it.key); runSearch(true); }
+  sIn.addEventListener("input", () => runSearch(false));
   sIn.addEventListener("focus", () => { if (sIn.value) runSearch(); });
   sIn.addEventListener("blur", closeSearch);
   sIn.addEventListener("keydown", e => {
