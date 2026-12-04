@@ -2,11 +2,12 @@
 
 Archive of the official state budgets of North Rhine-Westphalia (*Haushaltspläne des Landes NRW*),
 2002 to the 2027 draft, with a combined CSV of all Rohdaten 2013–2027, name tables, and a static
-explorer site. As of December 2026 the site has five pages, each a single HTML file that works without a server:
+explorer site. As of December 2026 the site has six pages, each a single HTML file that works without a server:
 v01, expenditure per Einzelplan with a government timeline; v02, the drill-down from the whole budget
 to the single Titel; v03, the same with every level visible at once; v04, the v03 page on
 crossfilter semantics: every view is a filter, selections combine, all other views follow; v05, v04 plus a
-fuzzy search over every category and change charts hidden behind a per-section toggle.
+fuzzy search over every category and change charts hidden behind a per-section toggle; v06, v05 with a strict
+search grammar (type word, code pattern, name), grouped hits, year spans and clickable examples.
 
 ## Goal
 
@@ -32,8 +33,8 @@ of the Global Burden of Disease data built with the same intent.
 | `data/haushaltsplan_rohdaten_2013-2027.csv` | All 30 Rohdaten sheets stacked, zero-padded codes, one row per edition and Titel |
 | `data/code_lists/` | `kapitel_names.csv` per year with a `source` column, `kapitel_names_overrides.csv` for hand-checked names, `titelgruppe_names.csv` from the 2026 PDF, `hauptgruppen.csv` and `hauptfunktionen.csv` from the plan's overview tables |
 | `data/explorer_data.json` | One record per Titel (codes, Funktion, latest name, a value per year, null where absent) plus all name tables; built from the CSV, inlined into the explorer pages |
-| `scripts/` | Crawler, downloader, PDF merger, CSV combiner, name scrapers, `build_explorer_data.py`, `build_pages.py`, `templates/v02..v05.html` (the explorer sources), `vendor/` (crossfilter2 with its licence), and `build_chart.py` with its inputs for v01 |
-| `docs/` | GitHub Pages root, all generated: `index.html` lists versions, `v01.html` to `v05.html` are self-contained pages with the data inlined. Published copy of v01: https://claude.ai/artifact/FgKBvki6B4sbafex7YBYoA |
+| `scripts/` | Crawler, downloader, PDF merger, CSV combiner, name scrapers, `build_explorer_data.py`, `build_pages.py`, `templates/v02..v06.html` (the explorer sources), `vendor/` (crossfilter2 with its licence), and `build_chart.py` with its inputs for v01 |
+| `docs/` | GitHub Pages root, all generated: `index.html` lists versions, `v01.html` to `v06.html` are self-contained pages with the data inlined. Published copy of v01: https://claude.ai/artifact/FgKBvki6B4sbafex7YBYoA |
 | `GBD_TAKEAWAYS.md`, `PLAN_v02.md`, `PLAN_history.md` | Design playbook; design record of v02; proposal for extending the data back in time |
 
 ## Getting started
@@ -64,7 +65,7 @@ python3 scripts/combine_rohdaten.py                                # -> data/hau
 python3 scripts/scrape_kapitel_names.py                            # -> data/code_lists/kapitel_names.csv
 python3 scripts/extract_titelgruppe_names.py data/haushaltsplan/2026/HHP-2026-Gesamtdokument.pdf 2026
 python3 scripts/build_explorer_data.py                             # -> data/explorer_data.json, checked against the CSV totals
-python3 scripts/build_pages.py                                     # -> docs/v02.html to v05.html with the data (v04, v05: and crossfilter) inlined
+python3 scripts/build_pages.py                                     # -> docs/v02.html to v06.html with the data (v04 to v06: and crossfilter) inlined
 python3 scripts/build_chart.py scripts/chart_data.json scripts/palette_final.json docs/v01.html
 ```
 
@@ -135,6 +136,15 @@ Choices made so far:
   tinted, so several hits can be taken in a row, for instance every Kapitel on road building across the
   Ressort changes. Titel, Titelgruppen and
   Hauptgruppen of the other side (Einnahmen vs Ausgaben) are left out of the hits.
+- v06 makes the search grammar strict and visible: `[Typwort] [Nummer] [Name]`, each optional, in that order. The
+  type word is the singular name of a view as the first word, any capitalisation, no plurals or short forms, so
+  that what people read in the list is what they type. The number is matched against the code digits from the
+  start, `*` or `?` standing for exactly one digit, never for "anything", because the position of a budget digit
+  carries meaning. The first line of the hit list says back what was understood ("nur Kapitel · Nummer **050 ·
+  Name: wohn"), hits are grouped by type with clickable headers that insert or remove the type word, every hit
+  shows its years with data in the current side of the budget, amber when it misses the latest year, and chips
+  say "bis 2017" for the same case. An empty field shows four clickable examples and the page logic; the intro
+  shrank to two sentences with a "?" next to the field.
 - Explorer versions stay side by side as `docs/vNN.html`; `v01.html` is generated from a template, `v02.html` is source.
 
 ## Next steps, candidates in rough order
