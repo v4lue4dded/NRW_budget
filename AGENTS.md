@@ -3,7 +3,7 @@
 ## Start here
 - `README.md`: Goal, then Layout, Key concepts (hierarchy, economic classification, CSV columns, what an edition is) and Explorer versions.
 - `GBD_TAKEAWAYS.md` before designing any pipeline or page; it is the agreed design playbook.
-- `scripts/combine_rohdaten.py` defines the CSV schema; `scripts/build_explorer_data.py` the explorer data file; `scripts/templates/v02.html` to `v06.html` are the explorer sources (plain JS, each derived from the previous one; v04 on use crossfilter from `scripts/vendor/`, one dimension per view); `scripts/chart_template.html` is v01.
+- `scripts/combine_rohdaten.py` defines the CSV schema; `scripts/build_explorer_data.py` the explorer data file; `scripts/templates/v02.html` to `v07.html` are the explorer sources (plain JS, each derived from the previous one; v04 on use crossfilter from `scripts/vendor/`, one dimension per view); `scripts/chart_template.html` is v01.
 
 ## Commands
 - Re-download, resumable: `python3 scripts/download.py core|rest_nogesamt|rest data/haushaltsplan`
@@ -51,3 +51,4 @@
 - v04 on (crossfilter): with no selection every view's table sums to the v01 total of the latest year; selecting one Einzelplan makes every other view sum to it while the Einzelplan view keeps all 17; adding a Hauptgruppe makes the Einzelplan view sum to that Hauptgruppe's total and the Hauptgruppe view to the Einzelplan's.
 - v05 on (search): no change chart until a section's toggle is clicked, and it stays open after the next selection; `schubild` lists Einzelplan 05 first and Enter adds it as a chip; the list stays open after a pick with the hit tinted.
 - v06 on (grammar): `Kapitel wohn` lists only Kapitel with the header lit and the first line `nur Kapitel · Name: wohn`; `Kapitel **050` lists 08 050 (2017) and 09 050 (2013–2016) in amber; `kapital wohn` reads `Name: kapitalwohn`; an empty focused field shows the four examples.
+- v07 on (colours): with Einzelplan 05 selected every Kapitel, Titelgruppe and Titel segment, rest buckets included, is a blue and no segment is grey; a Kapitel keeps its shade when another filter changes the set; `getComputedStyle(rect).fill` of a shaded segment is an `oklab(...)` value, never `rgb(0, 0, 0)`. The Querschnitt palette was validated with the dataviz skill's `validate_palette.js` for adjacent pairs against the page surfaces `#fafbfc` and `#17191c`; re-run it if a colour changes.

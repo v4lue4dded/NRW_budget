@@ -1,0 +1,655 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Landeshaushalt NRW Explorer</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,600&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<style>
+:root { color-scheme: light; --page: #f1f3f5; --surface: #fafbfc; --ink: #15181b; --ink-2: #4b5259; --muted: #7d858d; --grid: #e3e6e9; --axis: #c5cacf; --ring: rgba(21,24,27,0.12); --tip-bg: #ffffff; --accent: #0d53af; --hatch: rgba(250,251,252,0.55); --rest: #9aa0a6; --tail-a: #c9cdd2; --tail-b: #aeb4ba;
+  --sel-bg: #f6eedb; --warn: #9a5b00; --p-cdu: #111111; --p-spd: #e3000f; --p-gruene: #46962b; --p-fdp: #ffed00; }
+@media (prefers-color-scheme: dark) { :root { color-scheme: dark; --page: #0e1012; --surface: #17191c; --ink: #f2f4f6; --ink-2: #b7bec5; --muted: #8b9299; --grid: #2a2e33; --axis: #3b4147; --ring: rgba(255,255,255,0.12); --tip-bg: #22262a; --accent: #4d97de; --hatch: rgba(23,25,28,0.55); --rest: #6b7177; --tail-a: #3d4248; --tail-b: #5056
+  --sel-bg: #3d3522; --warn: #e0a24a; --p-cdu: #5a6066; --p-spd: #ff3b47; --p-gruene: #5db43a; --p-fdp: #ffe600; } }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--page); color: var(--ink); font-family: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif; font-size: 14px; line-height: 1.45; }
+.wrap { max-width: 1240px; margin: 0 auto; padding-block: 24px 48px; padding-inline: 20px; }
+header { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 12px 32px; margin-bottom: 14px; }
+h1 { font-family: "Bricolage Grotesque", "IBM Plex Sans", system-ui, sans-serif; font-weight: 600; font-size: clamp(24px, 3.2vw, 34px); line-height: 1.1; margin: 0 0 6px; letter-spacing: -0.01em; text-wrap: balance; }
+.sub { color: var(--ink-2); max-width: 66ch; margin: 0; }
+.seg { display: inline-flex; border: 1px solid var(--axis); border-radius: 6px; overflow: hidden; }
+.seg button { font: inherit; font-weight: 500; color: var(--ink); background: var(--surface); border: 0; padding: 6px 12px; cursor: pointer; }
+.seg button + button { border-left: 1px solid var(--axis); }
+.seg button[aria-pressed="true"] { background: var(--ink); color: var(--surface); }
+.seg button:focus-visible, .crumbs button:focus-visible, .legend-table tr:focus-visible, .segm:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.crumbs { position: sticky; top: 0; z-index: 10; background: var(--page); padding: 10px 0; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; border-bottom: 1px solid var(--grid); margin-bottom: 14px; font-size: 13px; }
+.crumbs button { font: inherit; color: var(--ink); background: var(--surface); border: 1px solid var(--grid); border-radius: 6px; padding: 3px 9px; cursor: pointer; max-width: 42ch; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.crumbs button[aria-current="true"] { border-color: var(--ink); font-weight: 600; }
+.crumbs .sep { color: var(--muted); }
+.card { background: var(--surface); border: 1px solid var(--grid); border-radius: 10px; padding: 18px 18px 14px; margin-bottom: 18px; scroll-margin-top: 52px; }
+.card h2 { font-family: "Bricolage Grotesque", "IBM Plex Sans", system-ui, sans-serif; font-weight: 600; font-size: 18px; margin: 0 0 2px; }
+.card .lvl { font-size: 11px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); margin: 0 0 4px; }
+.card .meta { color: var(--ink-2); margin: 0 0 10px; font-size: 13px; }
+.grid2 { display: grid; grid-template-columns: minmax(0, 1fr) minmax(300px, 420px); gap: 14px 24px; align-items: start; }
+@media (max-width: 900px) { .grid2 { grid-template-columns: minmax(0, 1fr); } }
+.chart { position: relative; }
+.chart + .chart { margin-top: 14px; }
+.ct { font-size: 12px; font-weight: 600; color: var(--ink-2); margin: 0 0 2px; }
+svg { display: block; width: 100%; height: auto; font-family: inherit; }
+.tick text, .ylabel { fill: var(--muted); font-size: 11.5px; font-variant-numeric: tabular-nums; }
+.xlab { fill: var(--ink-2); font-size: 12px; font-weight: 500; font-variant-numeric: tabular-nums; }
+.xnote { fill: var(--muted); font-size: 9px; }
+.xed { fill: var(--ink-2); font-size: 9px; }
+.total { fill: var(--ink); font-size: 11.5px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.grid line { stroke: var(--grid); stroke-width: 1; }
+.baseline { stroke: var(--axis); stroke-width: 1; }
+.segm { stroke: var(--surface); stroke-width: 2; paint-order: stroke; transition: opacity .15s ease; cursor: pointer; }
+.segm.nodrill { cursor: default; }
+.segm.tail { stroke-width: 0; }
+.segm.dim { opacity: 0.18; }
+.segm.dimsel { opacity: 0.3; }
+.more { font: inherit; font-size: 12px; color: var(--ink); background: var(--surface); border: 1px solid var(--axis); border-radius: 6px; padding: 5px 10px; margin: 8px 0 0; cursor: pointer; }
+.segm.lift { filter: brightness(1.12); }
+.hatch rect { pointer-events: none; }
+.legend-table { width: 100%; border-collapse: collapse; font-size: 12px; font-variant-numeric: tabular-nums; table-layout: fixed; }
+.legend-table col.cn { width: 54%; } .legend-table col.cv { width: 30%; } .legend-table col.cs { width: 16%; }
+.legend-table th, .legend-table td { padding: 4px 6px; border-bottom: 1px solid var(--grid); text-align: right; vertical-align: top; white-space: nowrap; }
+.legend-table td.n { white-space: normal; }
+.legend-table th { color: var(--muted); font-weight: 600; font-size: 11px; letter-spacing: 0.04em; text-transform: uppercase; }
+.legend-table td.n, .legend-table th.n { text-align: left; }
+.legend-table tr.row { cursor: pointer; }
+.legend-table tr.row:hover td { background: color-mix(in oklab, var(--ink) 6%, transparent); }
+.legend-table tr.sel td { background: color-mix(in oklab, var(--ink) 10%, transparent); }
+.legend-table .sw { display: inline-block; width: 11px; height: 11px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; box-shadow: inset 0 0 0 1px var(--ring); }
+.legend-table .code { color: var(--muted); margin-right: 5px; }
+.legend-table .nm { overflow-wrap: break-word; hyphens: auto; }
+.legend-table .neg { color: #b71824; }
+.tbl-wrap { max-height: 560px; overflow: auto; border: 1px solid var(--grid); border-radius: 8px; }
+.tbl-wrap thead th { position: sticky; top: 0; background: var(--surface); }
+.tip { position: absolute; pointer-events: none; background: var(--tip-bg); color: var(--ink); border: 1px solid var(--grid); border-radius: 8px; padding: 10px 12px; box-shadow: 0 6px 24px rgba(0,0,0,0.14); min-width: 220px; max-width: 340px; z-index: 5; font-size: 13px; }
+.tip[hidden] { display: none; }
+.tip .v { font-size: 18px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.tip .k { display: flex; align-items: flex-start; gap: 8px; color: var(--ink-2); margin-top: 2px; }
+.tip .k i { flex: none; width: 14px; height: 3px; border-radius: 2px; display: inline-block; margin-top: 8px; }
+.tip .r { color: var(--ink-2); margin-top: 6px; font-variant-numeric: tabular-nums; }
+.tip .r b { color: var(--ink); font-weight: 600; }
+.foot { color: var(--muted); font-size: 12px; margin: 6px 0 0; max-width: 90ch; }
+.foot a { color: inherit; }
+.tl-lab { fill: var(--ink); font-size: 12px; font-weight: 600; }
+.tl-sub { fill: var(--ink-2); font-size: 11.5px; }
+.tl-ring { fill: none; stroke: var(--ring); stroke-width: 1; }
+.tl-tick { stroke: var(--ink); stroke-width: 1.5; }
+.tl-open rect { fill: url(#hatch-tl); }
+.tl-cap { font-size: 12px; color: var(--muted); margin: 0; }
+#status { color: var(--ink-2); padding: 24px 0; }
+@media (prefers-reduced-motion: reduce) { .segm { transition: none; } }
+.crumbs .chip { display: inline-flex; align-items: center; gap: 6px; border-color: var(--ink); font-weight: 600; }
+.crumbs .chip .nm { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 36ch; }
+.crumbs .chip .x { color: var(--muted); font-weight: 400; }
+.crumbs .chip:hover .x { color: var(--ink); }
+.crumbs .dimlab { color: var(--muted); font-size: 11px; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; }
+.crumbs .right { margin-left: auto; display: inline-flex; align-items: center; gap: 8px; }
+.crumbs .sum { color: var(--ink-2); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.legend-table tr.hov td { background: color-mix(in oklab, var(--ink) 6%, transparent); }
+.legend-table tr.sel td.n { box-shadow: inset 3px 0 0 var(--accent); }
+.tip .hint { color: var(--muted); margin-top: 6px; font-size: 12px; }
+.crumbs .sel { display: contents; }
+.search { position: relative; display: inline-flex; align-items: center; gap: 4px; }
+.crumbs .qhelp { font: inherit; font-size: 13px; font-weight: 600; width: 26px; height: 26px; border-radius: 50%; border: 1px solid var(--axis); background: var(--surface); color: var(--ink-2); cursor: pointer; padding: 0; max-width: none; overflow: visible; text-overflow: clip; text-align: center; }
+.crumbs .qhelp:hover { color: var(--ink); border-color: var(--ink); }
+.search input { font: inherit; font-size: 13px; color: var(--ink); background: var(--surface); border: 1px solid var(--axis); border-radius: 6px; padding: 4px 10px; width: 300px; max-width: 72vw; }
+.search input:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.sres { position: absolute; top: calc(100% + 4px); left: 0; width: min(620px, 92vw); max-height: 60vh; overflow: auto; background: var(--tip-bg); border: 1px solid var(--grid); border-radius: 8px; box-shadow: 0 6px 24px rgba(0,0,0,0.14); z-index: 20; padding: 4px; }
+.sres[hidden] { display: none; }
+.sres .opt { display: flex; gap: 10px; align-items: baseline; width: 100%; max-width: none; white-space: normal; overflow: visible; text-align: left; font: inherit; font-size: 13px; line-height: 1.35; color: var(--ink); background: none; border: 0; border-radius: 6px; padding: 5px 8px; cursor: pointer; }
+.sres .opt:hover, .sres .opt.act { background: color-mix(in oklab, var(--ink) 8%, transparent); }
+.sres .opt.sel { background: var(--sel-bg); }
+.sres .opt.sel:hover, .sres .opt.sel.act { background: color-mix(in oklab, var(--sel-bg), var(--ink) 10%); }
+.sres .typ { flex: none; width: 13ch; font-size: 11px; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: var(--muted); }
+.sres .lab { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.sres .tail { flex: none; margin-left: auto; display: inline-flex; gap: 8px; align-items: baseline; }
+.sres .on { font-size: 11px; color: var(--accent); font-weight: 600; }
+.sres .yrs { font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.sres .yrs.ended { color: var(--warn); font-weight: 600; }
+.sres .srint { color: var(--ink-2); font-size: 12px; padding: 6px 8px 4px; border-bottom: 1px solid var(--grid); margin-bottom: 2px; }
+.sres .grp { display: flex; justify-content: space-between; gap: 10px; width: 100%; max-width: none; white-space: normal; overflow: visible; font: inherit; font-size: 11px; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: var(--muted); background: none; border: 0; border-radius: 6px; padding: 7px 8px 3px; cursor: pointer; text-align: left; }
+.sres .grp .hint { font-weight: 500; letter-spacing: 0; text-transform: none; color: var(--muted); }
+.sres .grp:hover { color: var(--ink); }
+.sres .grp.lit { color: var(--accent); }
+.sres .opt.ex .typ { width: auto; min-width: 13ch; font-size: 13px; letter-spacing: 0; text-transform: none; color: var(--ink); }
+.crumbs .chip .bis { color: var(--warn); font-weight: 500; font-size: 11px; }
+.sres mark { background: none; color: var(--accent); font-weight: 600; }
+.sres .srnote { color: var(--muted); font-size: 12px; padding: 6px 8px; }
+.diffbox:empty { display: none; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <h1>Landeshaushalt NRW Explorer</h1>
+      <p class="sub">Alle Ebenen des Landeshaushalts 2013 bis 2027 auf einmal, jeweils die zuletzt beschlossene Fassung, alle Beträge in Millionen Euro. Ein Klick wählt aus und Auswahlen kombinieren sich; das Suchfeld findet jede Kategorie, das Fragezeichen daneben erklärt, wie.</p>
+    </div>
+    <div class="seg" role="group" aria-label="Einnahmen oder Ausgaben">
+      <button type="button" id="kind-A" aria-pressed="true">Ausgaben</button>
+      <button type="button" id="kind-E" aria-pressed="false">Einnahmen</button>
+    </div>
+  </header>
+  <nav class="crumbs" id="crumbs" aria-label="Auswahl">
+    <div class="search">
+      <input id="q" type="search" placeholder="Kategorie suchen …" autocomplete="off" spellcheck="false" aria-label="Kategorie suchen" aria-controls="q-res" aria-autocomplete="list" aria-expanded="false">
+      <button type="button" id="q-help" class="qhelp" aria-label="Hilfe zur Suche" title="Hilfe zur Suche">?</button>
+      <div id="q-res" class="sres" role="listbox" aria-label="Treffer" hidden></div>
+    </div>
+    <span id="sel" class="sel"></span>
+  </nav>
+  <div id="status">Daten werden geladen …</div>
+<script id="data" type="application/json">/*__DATA__*/</script>
+<script>/*__CROSSFILTER__*/</script>
+  <div id="sections"></div>
+  <p class="foot">Quelle: Haushaltspläne des Landes NRW, Rohdaten des Ministeriums der Finanzen (<a href="https://www.haushalt.fm.nrw.de/" target="_blank" rel="noopener">haushalt.fm.nrw.de</a>). Kapitel- und Titelgruppennamen aus den Haushaltsplänen; Titelgruppennamen aus dem Plan 2026; Hauptgruppen und Hauptfunktionen nach der Gruppierungs- und Funktionenübersicht des Plans 2026. Jede Ansicht summiert die Titel, die alle Auswahlen der anderen Ansichten erfüllen; die eigene Auswahl wird dabei nicht angewendet (Kreuzfilter, Rechenkern: crossfilter 1.5.4, Apache-Lizenz). Fehlt ein Posten in einem Jahr, zählt er dort nicht; Entwürfe sind schraffiert. Suche: Typwort (Einzelplan, Hauptgruppe, Hauptfunktion, Kapitel, Titelgruppe, Titel), Nummer (* oder ? für genau eine Ziffer, vom Anfang der Nummer) und Name (Teilfolgen-Treffer: die Zeichen in dieser Reihenfolge, Lücken erlaubt), Groß- und Kleinschreibung und Umlaute egal.</p>
+</div>
+<script>
+(function () {
+  "use strict";
+  const PAL = {
+    light: {"20":"#81878d","05":"#0d53af","06":"#519ae2","11":"#a42c71","07":"#d77cb1","03":"#008783","04":"#08b6af","10":"#2f6e1f","15":"#7fb042","08":"#e06d00","09":"#923f00","12":"#7a4aba","14":"#b71824","01":"#cfaf1d","02":"#865900","16":"#b9bec4","13":"#383e43"},
+    dark:  {"20":"#6f757b","05":"#1d60bc","06":"#4d97de","11":"#ab3276","07":"#c96fa4","03":"#007a7f","04":"#00a9a2","10":"#357426","15":"#73a434","08":"#e06d00","09":"#984500","12":"#8254c4","14":"#be222a","01":"#af8f00","02":"#865900","16":"#b9bec4","13":"#383e43"}
+  };
+  const EP_ORDER = ["20","05","06","11","07","03","04","10","15","08","09","12","14","01","02","16","13"];
+  // Querschnitte: their own categorical palette (nine colours validated per mode for adjacent pairs, not the Einzelplan
+  // colours), colour follows the code. Hauptfunktionen 0-8 run the list forwards, Hauptgruppen run it backwards so the
+  // two views do not look alike; Hauptgruppen 0-3 (revenue) and 4-9 (expenditure) are never shown together. HF 9 has
+  // no name in the Funktionenplan and stays grey.
+  const QS = {"light":["#2a78d6","#eb6834","#1baf7a","#eda100","#e87ba4","#008300","#6250d6","#e34948","#0b9792"],"dark":["#3987e5","#d95926","#199e70","#c98500","#d55181","#0ca30c","#9085e9","#e66767","#1fa9a5"]};
+  // Ebene 2 to 4 wear shades of their Einzelplan colour: fixed per category by its rank within the Einzelplan, so a
+  // filter never repaints a survivor. Steps alternate light and dark so neighbours in a stack differ.
+  const STEPS = [0, 45, -40, 22, -20, 33, -30, 11, -10, 40, -36, 16];
+  const shadeOf = (ep, rank, pal) => { const base = pal[ep], s = shade(base, STEPS[rank % STEPS.length]); return rank % (2 * STEPS.length) < STEPS.length ? s : `color-mix(in oklab, ${s} 62%, #9aa0a6)`; };
+  const qsColor = (d, code, list) => d === "hf" ? (code === "9" ? "var(--rest)" : list[+code]) : list[8 - (+code < 4 ? +code : +code - 4)];
+  const shade = (base, step) => step === 0 ? base : step > 0 ? `color-mix(in oklab, ${base} ${100 - step}%, white)` : `color-mix(in oklab, ${base} ${100 + (isDark() ? Math.round(step * 0.6) : step)}%, black)`;
+  const TOPN = 12;            // categories with their own colour
+  const MIN_SHARE = 0.001;    // smaller than this share of a bar in every year: folded into "Übrige"
+  const isDark = () => window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches;
+  const de = (v, d) => v.toLocaleString("de-DE", { minimumFractionDigits: d, maximumFractionDigits: d });
+  const eur = v => de(v, 0) + " €";
+  const unitFor = () => ({ div: 1e6, u: "Mio. €", d: 1 });   // one unit everywhere: millions of euro
+  const fmtU = (v, U, d) => de(v / U.div, d == null ? U.d : d);
+  const pct = v => de(v, 1) + " %";
+  const signed = (v, f) => (v < 0 ? "−" : "+") + f(Math.abs(v));
+
+  let D, Y, N, kind = "A";
+  const TABLE_ROWS = 300;
+  // every view is a crossfilter dimension; the order here is the order on the page
+  const VIEWS = [
+    { d: "ep", lvl: "Ebene 1", title: "Einzelpläne", one: "Einzelplan", height: 520 },
+    { d: "hg", lvl: "Querschnitt", title: "Hauptgruppen", one: "Hauptgruppe", sub: "Art der Einnahme oder Ausgabe, erste Ziffer der Gruppe" },
+    { d: "hf", lvl: "Querschnitt", title: "Hauptfunktionen", one: "Hauptfunktion", sub: "Aufgabenbereich, erste Ziffer der Funktion" },
+    { d: "kap", lvl: "Ebene 2", title: "Kapitel", one: "Kapitel" },
+    { d: "tg", lvl: "Ebene 3", title: "Titelgruppen", one: "Titelgruppe" },
+    { d: "titel", lvl: "Ebene 4", title: "Titel", one: "Titel" },
+  ];
+  const DIMS = ["kind"].concat(VIEWS.map(v => v.d));
+  const kindLabel = () => kind === "A" ? "Ausgaben" : "Einnahmen";
+  let cf; const dim = {}, grp = {}, filters = {}, KEYS = {}, KINDS = {}, SPAN = {}, RANKS = { A: {}, E: {} }, TITEL_NAME = new Map(), FULL = { A: [], E: [] };
+  const showDiff = new Set();   // sections whose change chart is open
+
+  // ---- names ----
+  const epName = (ep, y) => (y && D.einzelplanNames[y] && D.einzelplanNames[y][ep]) || D.einzelplanLatest[ep] || ep;
+  function kapName(ep, kap, y) {
+    if (y && D.kapitelNames[y] && D.kapitelNames[y][ep + kap]) return D.kapitelNames[y][ep + kap];
+    for (let i = Y.length - 1; i >= 0; i--) { const n = D.kapitelNames[Y[i]] && D.kapitelNames[Y[i]][ep + kap]; if (n) return n; }
+    return "Kapitel " + ep + " " + kap;
+  }
+  const tgName = (ep, kap, tg) => tg === "ohne" ? "Titel ohne Titelgruppe" : (D.titelgruppeNames[ep + kap + tg] || "Titelgruppe " + tg + " (ohne Bezeichnung)");
+  // keys: ep "05", kap "05/310", tg "05/310/60" or "05/310/ohne", titel "05/310/60/42260", hg "4", hf "1"
+  function catCode(d, key) {
+    const c = key.split("/"), nb = " ";
+    if (d === "ep") return c[0];
+    if (d === "hg") return "HG" + nb + key;
+    if (d === "hf") return "HF" + nb + key;
+    if (d === "kap") return c[0] + nb + c[1];
+    if (d === "tg") return c[0] + nb + c[1] + (c[2] === "ohne" ? "" : nb + "TG" + nb + c[2]);
+    return c[0] + nb + c[1] + nb + c[3].slice(0, 3) + nb + c[3].slice(3);
+  }
+  function catLabel(d, key, y) {
+    const c = key.split("/");
+    if (d === "ep") return epName(c[0], y);
+    if (d === "hg") return D.hauptgruppen[key] || "Hauptgruppe " + key;
+    if (d === "hf") return D.hauptfunktionen[key] || "ohne Bezeichnung (Funktion " + key + "xx)";
+    if (d === "kap") return kapName(c[0], c[1], y);
+    if (d === "tg") return tgName(c[0], c[1], c[2]);
+    return TITEL_NAME.get(key) || key;
+  }
+
+  // ---- crossfilter core: one record per Titel and year, one dimension per view ----
+  function buildIndex() {
+    const R = [];
+    for (const t of D.titel) {
+      const ep = t[0], kap = ep + "/" + t[1], tg = kap + "/" + (t[4] || "ohne"), titel = tg + "/" + t[2] + t[3];
+      TITEL_NAME.set(titel, t[6]);
+      const bit = t[5] === "A" ? 1 : 2, keys6 = [["ep", ep], ["kap", kap], ["tg", tg], ["titel", titel], ["hg", t[2][0]], ["hf", t[8][0]]], spans = [];
+      const IMP = RANKS[t[5]];   // importance = the largest yearly amount, the measure the views sort by, so the shown top of one Einzelplan never collide
+      for (const [d, k] of [["kap", kap], ["tg", tg], ["titel", titel]]) { const m = IMP[d] || (IMP[d] = new Map()); const cur = m.get(k) || [0]; cur[0] = Math.max(cur[0], ...t[7].map(v => Math.abs(v || 0))); m.set(k, cur); }
+      for (const [d, k] of keys6) {
+        const m = KINDS[d] || (KINDS[d] = new Map()); m.set(k, (m.get(k) || 0) | bit);
+        const sm = SPAN[d] || (SPAN[d] = new Map()); let sp = sm.get(k); if (!sp) { sp = { A: [N, -1], E: [N, -1] }; sm.set(k, sp); } spans.push(sp[t[5]]);
+      }
+      for (let i = 0; i < N; i++) {
+        const v = t[7][i]; if (v === null) continue;
+        R.push({ kind: t[5], ep, kap, tg, titel, hg: t[2][0], hf: t[8][0], yi: i, v });
+        for (const sp of spans) { if (i < sp[0]) sp[0] = i; if (i > sp[1]) sp[1] = i; }
+        FULL[t[5]][i] = (FULL[t[5]][i] || 0) + v;
+      }
+    }
+    for (const k of ["A", "E"]) for (const d of ["kap", "tg", "titel"]) {   // importance -> rank within the Einzelplan
+      const byEp = new Map();
+      for (const [key, imp] of RANKS[k][d] || []) { const ep = key.split("/")[0]; if (!byEp.has(ep)) byEp.set(ep, []); byEp.get(ep).push([key, imp[0]]); }
+      const ranks = new Map(); for (const list of byEp.values()) list.sort((a, b) => b[1] - a[1]).forEach(([key], i) => ranks.set(key, i));
+      RANKS[k][d] = ranks;
+    }
+    cf = crossfilter(R);
+    // group value: sum and record count per year; count 0 means "absent", which stays distinct from a sum of 0
+    const init = () => ({ v: new Array(N).fill(0), n: new Array(N).fill(0) });
+    const add = (p, r) => { p.v[r.yi] += r.v; p.n[r.yi]++; return p; }, rem = (p, r) => { p.v[r.yi] -= r.v; p.n[r.yi]--; return p; };
+    for (const d of DIMS) { dim[d] = cf.dimension(r => r[d]); grp[d] = dim[d].group().reduce(add, rem, init); filters[d] = new Set(); KEYS[d] = new Set(grp[d].all().map(g => g.key)); }
+  }
+  function apply(d) { const f = filters[d]; if (f.size === 0) dim[d].filter(null); else dim[d].filterFunction(k => f.has(k)); }
+  // categories of one view under the filters of all other views (crossfilter excludes the view's own filter)
+  function aggregate(d) {
+    const cats = [];
+    for (const g of grp[d].all()) {
+      const { v, n } = g.value; if (!n.some(x => x)) continue;
+      const vals = v.map((x, i) => n[i] ? x : null);
+      cats.push({ code: g.key, vals, abs: Math.max(...vals.map(x => Math.abs(x || 0))) });
+    }
+    if (d === "ep") cats.sort((a, b) => EP_ORDER.indexOf(a.code) - EP_ORDER.indexOf(b.code));
+    else if (d === "hg" || d === "hf") cats.sort((a, b) => (a.code < b.code ? -1 : 1));
+    else cats.sort((a, b) => b.abs - a.abs);
+    return cats;
+  }
+
+  // ---- svg helpers ----
+  const svgNS = "http://www.w3.org/2000/svg";
+  const el = (n, a, parent) => { const e = document.createElementNS(svgNS, n); for (const k in a) e.setAttribute(k, a[k]); if (parent) parent.appendChild(e); return e; };
+  const h = (tag, cls, text, parent) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; if (parent) parent.appendChild(e); return e; };
+  const W = 900, m = { t: 26, r: 14, b: 70, l: 58 }, pw = W - m.l - m.r;
+  const band = pw / 15, barW = Math.min(24, band * 0.6), xS = i => m.l + band * i + (band - barW) / 2;
+  function xLabels(svg, baseY) {
+    Y.forEach((y, i) => {
+      const cx = xS(i) + barW / 2;
+      el("text", { class: "xlab", x: cx, y: baseY + 18, "text-anchor": "middle" }, svg).textContent = y;
+      el("text", { class: "xed", x: cx, y: baseY + 31, "text-anchor": "middle" }, svg).textContent = D.editionLabel[y];
+      el("text", { class: "xnote", x: cx, y: baseY + 43, "text-anchor": "middle" }, svg).textContent = D.passedBy[y];
+    });
+  }
+  function niceStep(range) { const raw = range / 6, p = 10 ** Math.floor(Math.log10(raw)), c = raw / p; return ([1, 2, 2.5, 5, 10].find(x => x >= c) || 10) * p; }
+
+  // one diverging stacked chart: positives up, negatives down. series: [{code, color, vals[], label(y), drill}]
+  function stackedChart(container, series, opts) {
+    const H = opts.height, ph = H - m.t - m.b;
+    const pos = Y.map((_, i) => series.reduce((a, s) => a + Math.max(0, s.vals[i] || 0), 0));
+    const neg = Y.map((_, i) => series.reduce((a, s) => a + Math.min(0, s.vals[i] || 0), 0));
+    const top0 = Math.max(0, ...pos), bot0 = Math.min(0, ...neg);
+    const step = niceStep((top0 - bot0) || 1), top = Math.ceil(top0 / step) * step || step;
+    const bot = bot0 < -0.3 * step ? Math.floor(bot0 / step) * step : (bot0 < 0 ? bot0 * 1.3 : 0);   // tiny negatives get a sliver, not a whole tick
+    const U = unitFor(Math.max(top, -bot));
+    const yS = v => m.t + (top - v) / (top - bot) * ph;
+    const svg = el("svg", { viewBox: `0 0 ${W} ${H}`, role: "img", "aria-label": opts.aria }, container);
+    const defs = el("defs", {}, svg);
+    const pid = "hatch-" + Math.random().toString(36).slice(2, 8);
+    const pat = el("pattern", { id: pid, width: 6, height: 6, patternUnits: "userSpaceOnUse", patternTransform: "rotate(45)" }, defs);
+    el("rect", { width: 2, height: 6, fill: "var(--hatch)" }, pat);
+    const grid = el("g", { class: "grid" }, svg), ticks = el("g", { class: "tick" }, svg);
+    for (let v = Math.ceil(bot / step) * step; v <= top + 1e-9; v += step) {
+      if (Math.abs(v) > 1e-9) el("line", { x1: m.l, x2: W - m.r, y1: yS(v), y2: yS(v) }, grid);
+      el("text", { x: m.l - 8, y: yS(v) + 4, "text-anchor": "end" }, ticks).textContent = (opts.signed && v > 0 ? "+" : "") + fmtU(v, U, Number.isInteger(v / U.div) ? 0 : U.d);
+    }
+    el("text", { class: "ylabel", x: m.l - 8, y: m.t - 11, "text-anchor": "end" }, svg).textContent = U.u;
+    const bars = el("g", {}, svg);
+    Y.forEach((y, i) => {
+      const x = xS(i), ps = pos[i], ns = neg[i], net = ps + ns;
+      const cpP = el("clipPath", { id: pid + "P" + i }, defs); el("rect", { x: x - 1, y: yS(ps), width: barW + 2, height: Math.max(0, yS(0) - yS(ps)) + 6, rx: 4 }, cpP);
+      const cpN = el("clipPath", { id: pid + "N" + i }, defs); el("rect", { x: x - 1, y: yS(0) - 6, width: barW + 2, height: Math.max(0, yS(ns) - yS(0)) + 6, rx: 4 }, cpN);
+      const gP = el("g", { "clip-path": `url(#${pid}P${i})` }, bars), gN = el("g", { "clip-path": `url(#${pid}N${i})` }, bars);
+      let aP = 0, aN = 0;
+      for (const s of series) {
+        const v = s.vals[i]; if (!v) continue;
+        let r;
+        const cls = "segm" + (s.drill ? "" : " nodrill") + (s.tail ? " tail" : "");
+        if (v > 0) { r = el("rect", { class: cls, x, y: yS(aP + v), width: barW, height: yS(aP) - yS(aP + v), fill: s.color, tabindex: 0 }, gP); aP += v; }
+        else { r = el("rect", { class: cls, x, y: yS(aN), width: barW, height: yS(aN + v) - yS(aN), fill: s.color, tabindex: 0 }, gN); aN += v; }
+        r.dataset.code = s.code; r.dataset.y = y;
+        const show = evt => opts.tip(r, s, i, evt, container, ps + Math.abs(ns)); 
+        r.addEventListener("pointerenter", show); r.addEventListener("pointermove", show); r.addEventListener("focus", () => show());
+        r.addEventListener("pointerleave", () => hideTip(container, r)); r.addEventListener("blur", () => hideTip(container, r));
+        if (s.drill) { r.addEventListener("click", () => s.drill()); r.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); s.drill(); } }); }
+        if (opts.onHover) { r.addEventListener("pointerenter", () => opts.onHover(s.code)); r.addEventListener("pointerleave", () => opts.onHover(null)); }
+      }
+      if (D.editionLabel[y] === "Entwurf") { const hg = el("g", { class: "hatch" }, bars); el("rect", { x, y: yS(ps), width: barW, height: Math.max(0, yS(ns) - yS(ps)), fill: `url(#${pid})` }, hg); }
+      if (ps !== 0 || ns !== 0) el("text", { class: "total", x: x + barW / 2, y: yS(ps) - 6, "text-anchor": "middle" }, svg).textContent = (opts.signed ? signed(net, v => fmtU(v, U, 0)) : fmtU(net, U, 0));
+    });
+    el("line", { class: "baseline", x1: m.l, x2: W - m.r, y1: yS(0), y2: yS(0) }, svg);
+    xLabels(svg, H - m.b);
+    const tip = h("div", "tip", null, container); tip.hidden = true;
+    return svg;
+  }
+  function hideTip(container, r) { const t = container.querySelector(".tip"); if (t) t.hidden = true; if (r) r.classList.remove("lift"); }
+  function placeTip(container, tip, r, evt) {
+    tip.hidden = false;
+    const cw = container.clientWidth, bb = r.getBoundingClientRect(), cb = container.getBoundingClientRect(), tw = tip.offsetWidth, th = tip.offsetHeight;
+    let left = bb.left - cb.left + bb.width + 10; if (left + tw > cw) left = bb.left - cb.left - tw - 10; if (left < 0) left = 8;
+    let topp = ((evt && evt.clientY) ? evt.clientY - cb.top : bb.top - cb.top) - th / 2; topp = Math.max(4, Math.min(topp, container.clientHeight - th - 4));
+    tip.style.left = left + "px"; tip.style.top = topp + "px"; r.classList.add("lift");
+  }
+  const row = (label, strong, rest) => { const d = h("div", "r"); d.append(document.createTextNode(label), Object.assign(document.createElement("b"), { textContent: strong }), document.createTextNode(rest || "")); return d; };
+
+  // ---- one view: stacked chart per year, change chart, table; clicks toggle the category in this view's filter ----
+  function renderSection(view) {
+    const d = view.d, cats = aggregate(d), sel = filters[d], L = N - 1, yl = Y[L];
+    const others = VIEWS.filter(v => v.d !== d && filters[v.d].size).map(v => v.one);
+    const card = h("section", "card"); card.dataset.dim = d;
+    h("p", "lvl", [view.lvl, view.title, view.sub, others.length ? "eingeschränkt durch " + others.join(", ") : "ganzer Haushalt"].filter(Boolean).join(" · "), card);
+    h("h2", null, sel.size ? `${sel.size} von ${cats.length} ${view.title} ausgewählt` : "Alle " + view.title, card);
+    const total = cats.reduce((a, c) => a + (c.vals[L] || 0), 0), totalP = cats.reduce((a, c) => a + (c.vals[L - 1] || 0), 0);
+    const Ut = unitFor(Math.abs(total));
+    h("p", "meta", `${kindLabel()} ${yl} (${D.editionLabel[yl]}): ${fmtU(total, Ut)} ${Ut.u}, gegenüber ${Y[L - 1]}: ${signed(total - totalP, v => fmtU(v, Ut))} ${Ut.u} · ${cats.length} ${view.title}`, card);
+    const grid = h("div", "grid2", null, card), left = h("div", null, null, grid), right = h("div", null, null, grid);
+    // series: Einzelpläne by their fixed palette, Haupt* by code, otherwise top N by size + visible tail + Übrige
+    const pal = isDark() ? PAL.dark : PAL.light, byCode = d === "ep" || d === "hg" || d === "hf";
+    const totalsAbs = Y.map((_, i) => cats.reduce((a, c) => a + Math.abs(c.vals[i] || 0), 0));
+    const visible = c => c.vals.some((v, i) => v !== null && totalsAbs[i] > 0 && Math.abs(v) / totalsAbs[i] >= MIN_SHARE);
+    const shown = byCode ? cats : cats.filter(visible), rest = byCode ? [] : cats.filter(c => !visible(c)), tail = shown.slice(TOPN);   // beyond the top twelve: no 2 px gap, the segments are thin
+    const qsPal = isDark() ? QS.dark : QS.light, epOf = code => code.split("/")[0];
+    const color = c => d === "ep" ? pal[c.code] : byCode ? qsColor(d, c.code, qsPal) : shadeOf(epOf(c.code), RANKS[kind][d].get(c.code) || 0, pal);
+    const series = shown.map(c => ({ code: c.code, color: color(c), vals: c.vals, drill: () => toggle(d, c.code), tail: tail.includes(c) }));
+    if (rest.length) {
+      const byEp = new Map(); for (const c of rest) { const ep = epOf(c.code); if (!byEp.has(ep)) byEp.set(ep, []); byEp.get(ep).push(c); }
+      for (const [ep, list] of byEp) series.push({ code: "__rest:" + ep, color: `color-mix(in oklab, ${pal[ep]} 55%, var(--rest))`, vals: Y.map((_, i) => list.reduce((a, c) => a + (c.vals[i] || 0), 0)), drill: null, restCount: list.length });
+    }
+    const name = (code, y) => code.startsWith("__rest:") ? `Übrige ${(series.find(s => s.code === code) || {}).restCount} ${view.title} in Einzelplan ${code.slice(7)} unter 0,1 % des Jahres` : `${catCode(d, code)} ${catLabel(d, code, y)}`.trim();
+    const denomLabel = others.length ? "der Auswahl" : "von Gesamt";
+    const hint = code => code.startsWith("__rest") ? null : sel.has(code) ? "Klick: Auswahl aufheben" : "Klick: auswählen" + (sel.size ? " (zusätzlich)" : "");
+    const tipMain = (r, s, i, evt, container, denom) => {
+      const tip = container.querySelector(".tip"); tip.replaceChildren(); const y = Y[i], v = s.vals[i], U = unitFor(Math.abs(v) || 1);
+      h("div", "v", `${fmtU(v, U)} ${U.u}`, tip);
+      const k = h("div", "k", null, tip); const sw = document.createElement("i"); sw.style.background = s.color; k.appendChild(sw); k.appendChild(document.createTextNode(name(s.code, y)));
+      tip.appendChild(row("", eur(v), ` · ${pct(100 * v / (denom || 1))} ${denomLabel}`));
+      if (i > 0) { const prev = s.vals[i - 1]; tip.appendChild(row(`gegenüber ${Y[i - 1]}: `, prev === null ? (v === null ? "–" : "neu") : prev === 0 ? signed(v - prev, x => fmtU(x, U) + " " + U.u) : signed(100 * (v / prev - 1), pct))); }
+      tip.appendChild(row("Fassung: ", `${D.editionLabel[y] === "Plan" ? "Haushaltsplan" : D.editionLabel[y]} ${y}`, `, ${D.passedByLong[y]}`));
+      if (hint(s.code)) h("div", "hint", hint(s.code), tip);
+      placeTip(container, tip, r, evt);
+    };
+    const onHover = code => { card.querySelectorAll(".segm").forEach(r => r.classList.toggle("dim", !!code && r.dataset.code !== code)); card.querySelectorAll("tr.row").forEach(tr => tr.classList.toggle("hov", !!code && tr.dataset.code === code)); };
+    h("p", "ct", `${kindLabel()} je Jahr`, left);
+    const c1 = h("div", "chart", null, left);
+    stackedChart(c1, series, { height: view.height || 440, aria: `Gestapelte Balken je Jahr, ${view.title}`, tip: tipMain, onHover });
+    if (d === "ep") renderTimeline(left);
+    const tgl = h("button", "more", null, left); tgl.type = "button"; const diffBox = h("div", "diffbox", null, left);
+    const setDiff = on => {
+      diffBox.replaceChildren(); tgl.textContent = (on ? "Veränderung gegenüber dem Vorjahr ausblenden" : "Veränderung gegenüber dem Vorjahr anzeigen"); tgl.setAttribute("aria-expanded", String(on));
+      if (!on) return;
+      h("p", "ct", "Veränderung gegenüber dem Vorjahr", diffBox);
+      const c2 = h("div", "chart", null, diffBox);
+      const dser = series.map(s => ({ ...s, vals: Y.map((_, i) => i === 0 ? null : ((s.vals[i] || 0) - (s.vals[i - 1] || 0)) || null) }));
+      stackedChart(c2, dser, { height: 380, signed: true, aria: "Veränderung je Jahr", onHover, tip: (r, s, i, evt, container) => {
+      const tip = container.querySelector(".tip"); tip.replaceChildren(); const y = Y[i], dv = s.vals[i], v = s.code.startsWith("__rest") ? null : cats.find(c => c.code === s.code).vals, U = unitFor(Math.abs(dv) || 1);
+      h("div", "v", `${signed(dv, x => fmtU(x, U))} ${U.u}`, tip);
+      const k = h("div", "k", null, tip); const sw = document.createElement("i"); sw.style.background = s.color; k.appendChild(sw); k.appendChild(document.createTextNode(name(s.code, y)));
+      if (v) tip.appendChild(row(`${y} gegenüber ${Y[i - 1]}: `, v[i - 1] ? signed(100 * ((v[i] || 0) / v[i - 1] - 1), pct) : "neu", ` · ${eur(v[i] || 0)} nach ${eur(v[i - 1] || 0)}`));
+      if (hint(s.code)) h("div", "hint", hint(s.code), tip);
+      placeTip(container, tip, r, evt);
+    } });
+    };
+    tgl.addEventListener("click", () => { if (showDiff.has(d)) showDiff.delete(d); else showDiff.add(d); setDiff(showDiff.has(d)); });
+    setDiff(showDiff.has(d));
+    // table of all categories of this view
+    h("p", "ct", `Alle ${view.title}, sortiert nach Größe`, right);
+    const wrapT = h("div", "tbl-wrap", null, right), tbl = h("table", "legend-table", null, wrapT);
+    const cg = h("colgroup", null, null, tbl); ["cn", "cv", "cs"].forEach(c => h("col", c, null, cg));
+    const thead = tbl.createTHead(), hr = thead.insertRow();
+    [["", "n"], [`${yl} ${D.editionLabel[yl]}`, ""], ["Anteil", ""]].forEach(([t, cls]) => { const th = document.createElement("th"); th.textContent = t; th.className = cls; hr.appendChild(th); });
+    const tb = tbl.createTBody(); const Ul = unitFor(Math.max(1, ...cats.map(c => Math.abs(c.vals[L] || 0))));
+    const sorted = [...cats].sort((a, b) => Math.abs(b.vals[L] || 0) - Math.abs(a.vals[L] || 0));
+    const addRows = (from, to) => sorted.slice(from, to).forEach(c => {
+      const tr = tb.insertRow(); tr.className = "row"; tr.dataset.code = c.code; tr.tabIndex = 0; tr.setAttribute("aria-pressed", String(sel.has(c.code)));
+      const tdn = tr.insertCell(); tdn.className = "n";
+      const sw = document.createElement("span"); sw.className = "sw"; sw.style.background = color(c); tdn.appendChild(sw);
+      const cd = h("span", "code", catCode(d, c.code)); if (cd.textContent) tdn.appendChild(cd);
+      h("span", "nm", catLabel(d, c.code, yl), tdn);
+      const v = c.vals[L], v2 = c.vals[L - 1];
+      const td1 = tr.insertCell(); td1.textContent = v === null ? "–" : fmtU(v, Ul) + " " + Ul.u; if (v < 0) td1.className = "neg";
+      tr.insertCell().textContent = v === null || !total ? "" : pct(100 * v / total);
+      tr.addEventListener("click", () => toggle(d, c.code)); tr.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); toggle(d, c.code); } });
+      tr.addEventListener("mouseenter", () => onHover(c.code)); tr.addEventListener("mouseleave", () => onHover(null));
+      if (sel.has(c.code)) tr.classList.add("sel");
+    });
+    addRows(0, TABLE_ROWS);
+    if (sorted.length > TABLE_ROWS) { const b = h("button", "more", `Alle ${sorted.length} ${view.title} anzeigen (bisher ${TABLE_ROWS})`, right); b.type = "button"; b.addEventListener("click", () => { addRows(TABLE_ROWS, sorted.length); b.remove(); }); }
+    const tf = tbl.createTFoot().insertRow(); tf.insertCell().textContent = "Summe"; tf.cells[0].className = "n"; tf.insertCell().textContent = fmtU(total, Ul) + " " + Ul.u; tf.insertCell().textContent = "100 %";
+    if (sel.size) card.querySelectorAll(".segm").forEach(r => r.classList.toggle("dimsel", !sel.has(r.dataset.code)));
+    return card;
+  }
+
+  // ---- government timeline (from v01) ----
+  function renderTimeline(container) {
+    const GOV = [{ from: "2013-01-01", to: "2017-06-27", cab: "Kabinett Kraft II", parties: ["spd", "gruene"], label: "SPD · Grüne" }, { from: "2017-06-27", to: "2022-06-28", cab: "Kabinette Laschet und Wüst I", parties: ["cdu", "fdp"], label: "CDU · FDP" }, { from: "2022-06-28", to: "2027-12-31", cab: "Kabinett Wüst II", parties: ["cdu", "gruene"], label: "CDU · Grüne" }];
+    const MP = [{ from: "2013-01-01", to: "2017-06-27", short: "MP Kraft" }, { from: "2017-06-27", to: "2021-10-27", short: "MP Laschet" }, { from: "2021-10-27", to: "2027-12-31", short: "MP Wüst" }];
+    const ELECT = [{ d: "2017-05-14" }, { d: "2022-05-15" }, { d: "2027-05-15", open: true }];
+    const PNAME = { cdu: "CDU", spd: "SPD", gruene: "Bündnis 90/Die Grünen", fdp: "FDP" };
+    const y0 = +Y[0];
+    const tX = iso => { const d = new Date(iso + "T00:00:00Z"), yr = d.getUTCFullYear(), s = Date.UTC(yr, 0, 1), e = Date.UTC(yr + 1, 0, 1); return m.l + band * (yr - y0 + (d - s) / (e - s)); };
+    h("p", "ct", "Landesregierung", container);
+    const c = h("div", "chart", null, container), HT = 78, sy = 24, sh = 14;
+    const svg = el("svg", { viewBox: `0 0 ${W} ${HT}`, role: "img", "aria-label": "Zeitleiste der Landesregierungen" }, c);
+    const defs = el("defs", {}, svg); const pat = el("pattern", { id: "hatch-tl", width: 6, height: 6, patternUnits: "userSpaceOnUse", patternTransform: "rotate(45)" }, defs); el("rect", { width: 2, height: 6, fill: "var(--surface)", opacity: 0.7 }, pat);
+    for (const g of GOV) { const x1 = tX(g.from), x2 = tX(g.to), grp = el("g", {}, svg); g.parties.forEach((pid, k) => el("rect", { x: x1, y: sy + k * sh / 2, width: x2 - x1, height: sh / 2, fill: `var(--p-${pid})` }, grp)); el("rect", { class: "tl-ring", x: x1, y: sy, width: x2 - x1, height: sh }, grp); el("title", {}, grp).textContent = `${g.cab}: ${g.parties.map(p => PNAME[p]).join(" und ")}`; el("text", { class: "tl-lab", x: (x1 + x2) / 2, y: sy - 8, "text-anchor": "middle" }, svg).textContent = g.label; }
+    const eo = ELECT.find(e => e.open); const og = el("g", { class: "tl-open" }, svg); el("rect", { x: tX(eo.d), y: sy, width: tX("2027-12-31") - tX(eo.d), height: sh }, og);
+    for (const e of ELECT) el("line", { class: "tl-tick", x1: tX(e.d), x2: tX(e.d), y1: sy - 4, y2: sy + sh + 4, "stroke-dasharray": e.open ? "2 2" : "" }, svg);
+    const my = sy + sh + 18;
+    for (const p of MP) { const x1 = tX(p.from), x2 = tX(p.to); el("line", { x1, x2, y1: my, y2: my, stroke: "var(--axis)" }, svg); el("line", { x1, x2: x1, y1: my - 4, y2: my + 4, stroke: "var(--axis)" }, svg); el("text", { class: "tl-sub", x: (x1 + x2) / 2, y: my + 15, "text-anchor": "middle" }, svg).textContent = p.short; }
+    h("p", "tl-cap", "Streifen: Koalitionsparteien. Striche: Landtagswahlen 2017, 2022, gestrichelt 2027 (Termin offen). Schraffiert: nach der Wahl 2027 offen.", container);
+  }
+
+  // ---- selection bar, state in the hash, navigation ----
+  const sections = document.getElementById("sections"), crumbs = document.getElementById("sel");
+  function renderBar() {
+    crumbs.replaceChildren();
+    const any = VIEWS.some(v => filters[v.d].size), L = N - 1;
+    const b0 = h("button", null, "Gesamthaushalt · " + kindLabel()); b0.type = "button"; b0.title = "Alle Auswahlen aufheben"; if (!any) b0.setAttribute("aria-current", "true"); b0.addEventListener("click", resetAll); crumbs.appendChild(b0);
+    let first = true;
+    for (const v of VIEWS) {
+      const f = filters[v.d]; if (!f.size) continue;
+      h("span", "sep", first ? "›" : "und", crumbs); first = false;
+      h("span", "dimlab", v.one, crumbs);
+      [...f].sort().forEach((key, i) => {
+        if (i) h("span", "sep", "oder", crumbs);
+        const b = h("button", "chip", null, crumbs); b.type = "button"; b.setAttribute("aria-label", `${v.one} ${catCode(v.d, key)} aus der Auswahl entfernen`);
+        h("span", "nm", `${catCode(v.d, key)} ${catLabel(v.d, key, Y[L])}`.trim(), b);
+        const sp = spanOf(v.d, key); if (sp && sp[1] < L) h("span", "bis", "bis " + Y[sp[1]], b);
+        h("span", "x", "×", b);
+        b.addEventListener("click", () => toggle(v.d, key));
+      });
+    }
+    const g = grp.kind.all().find(g => g.key === kind), t = g ? g.value.v[L] : 0, full = FULL[kind][L] || 1, U = unitFor(Math.abs(t));
+    const right = h("span", "right", null, crumbs);
+    h("span", "sum", `${Y[L]}: ${fmtU(t, U)} ${U.u} · ${pct(100 * t / full)} der ${kindLabel()}`, right);
+    if (any) { const r = h("button", "reset", "Zurücksetzen", right); r.type = "button"; r.addEventListener("click", resetAll); }
+  }
+  function render() { renderBar(); sections.replaceChildren(); for (const v of VIEWS) sections.appendChild(renderSection(v)); }
+  function stateString() { const parts = ["kind=" + kind]; for (const v of VIEWS) if (filters[v.d].size) parts.push(v.d + "=" + [...filters[v.d]].sort().join(",")); return parts.join("&"); }
+  const hashBody = () => decodeURIComponent(location.hash.replace(/^#/, ""));
+  function readHash() {
+    const st = { kind: "A", f: {} };
+    for (const part of hashBody().split("&")) {
+      const i = part.indexOf("="); if (i < 0) continue; const k = part.slice(0, i), val = part.slice(i + 1);
+      if (k === "kind") st.kind = val === "E" ? "E" : "A"; else if (KEYS[k] && k !== "kind") st.f[k] = val.split(",").filter(x => KEYS[k].has(x));
+    }
+    return st;
+  }
+  function applyState(st) {
+    kind = st.kind; filters.kind = new Set([kind]);
+    for (const v of VIEWS) filters[v.d] = new Set(st.f[v.d] || []);
+    for (const d of DIMS) apply(d);
+    syncKindButtons();
+  }
+  function setState() { const s = stateString(); if (hashBody() !== s) location.hash = s; render(); }
+  function toggle(d, key) { const f = filters[d]; if (f.has(key)) f.delete(key); else f.add(key); apply(d); setState(); }
+  function resetAll() { for (const v of VIEWS) { filters[v.d].clear(); apply(v.d); } setState(); }
+  function syncKindButtons() { document.getElementById("kind-A").setAttribute("aria-pressed", String(kind === "A")); document.getElementById("kind-E").setAttribute("aria-pressed", String(kind === "E")); }
+  // Titelgruppen, Titel and Hauptgruppen belong to one side of the budget, so their selections are dropped on a switch
+  function switchKind(k) { if (k === kind) return; kind = k; filters.kind = new Set([k]); for (const d of ["hg", "tg", "titel"]) filters[d].clear(); for (const d of DIMS) apply(d); syncKindButtons(); setState(); }
+  document.getElementById("kind-A").addEventListener("click", () => switchKind("A"));
+  document.getElementById("kind-E").addEventListener("click", () => switchKind("E"));
+  window.addEventListener("hashchange", () => { if (hashBody() !== stateString()) { applyState(readHash()); render(); } });
+  if (window.matchMedia) window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", render);
+
+  // ---- search over every category of every view ----
+  // Strict grammar on purpose: [Typwort] [Nummer] [Name], each optional, in this order.
+  //   Typwort: Einzelplan, Hauptgruppe, Hauptfunktion, Kapitel, Titelgruppe or Titel as the first word, any capitalisation,
+  //            singular only, no short forms.
+  //   Nummer: digits with * or ? for exactly one digit, spaces allowed, matched against the code digits from the start ("**050").
+  //   Name: everything else, matched as a subsequence as in PyCharm's Search Everywhere: the characters in that order, gaps
+  //         allowed, spaces dropped, case and diacritics ignored. With a Nummer only the name part is matched, else the label.
+  // Ranking prefers hits at word starts, contiguous runs, a tight window, an early start, short labels and coarse levels;
+  // ties go to the coarser level in the order Hauptfunktionen, Hauptgruppen, Einzelpläne, Kapitel, Titelgruppen, Titel.
+  const RANK = { hf: 0, hg: 1, ep: 2, kap: 3, tg: 4, titel: 5 };
+  const TYPE_WORD = Object.fromEntries(VIEWS.map(v => [v.one.toLowerCase(), v.d])), ONE = Object.fromEntries(VIEWS.map(v => [v.d, v.one]));
+  function fold(str) {   // lower case without diacritics; map[i] = index in the original string
+    const t = [], map = [];
+    for (let i = 0; i < str.length; i++) {
+      const c = str[i].toLowerCase();
+      const f = c === "ß" ? "ss" : c.normalize("NFD").replace(/[̀-ͯ]/g, "") || c;
+      for (const ch of f) { t.push(ch === " " ? " " : ch); map.push(i); }
+    }
+    return { t: t.join(""), map };
+  }
+  const isStart = (str, i) => i === 0 || !/[\p{L}\p{N}]/u.test(str[i - 1]);
+  function fuzzy(q, str) {
+    let qi = 0, e = -1;
+    for (let i = 0; i < str.length && qi < q.length; i++) if (str[i] === q[qi]) { qi++; e = i; }
+    if (qi < q.length) return null;
+    qi = q.length - 1; let st = e;
+    for (let i = e; i >= 0 && qi >= 0; i--) if (str[i] === q[qi]) { qi--; st = i; }   // tightest window ending at e
+    const pos = []; qi = 0;
+    for (let i = st; i <= e && qi < q.length; i++) if (str[i] === q[qi]) { pos.push(i); qi++; }
+    let starts = 0, runs = 0;
+    for (let k = 0; k < pos.length; k++) { if (isStart(str, pos[k])) starts++; if (k && pos[k] === pos[k - 1] + 1) runs++; }
+    return { pos, score: starts * 10 + runs * 6 - (e - st + 1 - q.length) * 2 - st * 0.3 - str.length * 0.02 };
+  }
+  function parseQuery(raw) {
+    const tokens = raw.trim().split(/\s+/).filter(Boolean); let type = null, code = "";
+    if (tokens.length && TYPE_WORD[tokens[0].toLowerCase()]) type = TYPE_WORD[tokens.shift().toLowerCase()];
+    while (tokens.length && /^[0-9*?]+$/.test(tokens[0])) code += tokens.shift();
+    return { type, code, name: fold(tokens.join("")).t, rest: tokens };
+  }
+  function codeMatch(p, digits) { if (p.length > digits.length) return false; for (let i = 0; i < p.length; i++) if (p[i] !== "*" && p[i] !== "?" && p[i] !== digits[i]) return false; return true; }
+  let ITEMS = [], hits = [], active = -1;
+  function buildSearch() {
+    ITEMS = [];
+    for (const v of VIEWS) for (const key of KEYS[v.d]) {
+      const codeText = catCode(v.d, key).replace(/ /g, " "), name = catLabel(v.d, key, Y[N - 1]), label = `${codeText} ${name}`.trim();
+      ITEMS.push({ d: v.d, key, label, digits: codeText.replace(/\D/g, ""), full: fold(label), nm: fold(name), off: label.length - name.length, kinds: (KINDS[v.d] && KINDS[v.d].get(key)) || 3 });
+    }
+  }
+  const spanOf = (d, key) => { const s = SPAN[d].get(key); return s && s[kind][1] >= 0 ? s[kind] : null; };   // [first, last] year index with data
+  const spanText = sp => sp[0] === sp[1] ? Y[sp[0]] : `${Y[sp[0]]}–${Y[sp[1]]}`;
+  const sIn = document.getElementById("q"), sRes = document.getElementById("q-res"), sHelp = document.getElementById("q-help");
+  const openRes = () => { sRes.hidden = false; sIn.setAttribute("aria-expanded", "true"); };
+  const closeSearch = () => { sRes.hidden = true; sRes.replaceChildren(); sIn.setAttribute("aria-expanded", "false"); hits = []; active = -1; };
+  const EXAMPLES = [
+    ["wohn", "Name: die Zeichen in dieser Reihenfolge, Lücken erlaubt"],
+    ["Kapitel wohn", "nur Kapitel: Typwort zuerst, Groß- oder Kleinschreibung egal"],
+    ["**050", "Nummer: * oder ? steht für genau eine Ziffer, hier Kapitel 050 in jedem Einzelplan"],
+    ["Titel personal", "nur Titel, deren Name zu „personal“ passt"],
+  ];
+  function showHelp() {
+    sRes.replaceChildren(); hits = []; active = -1;
+    h("div", "srint", "Suche: Typwort, Nummer, Name, jedes optional, in dieser Reihenfolge. Beispiele zum Anklicken:", sRes);
+    for (const [ex, why] of EXAMPLES) {
+      const b = h("button", "opt ex", null, sRes); b.type = "button"; h("span", "typ", ex, b); h("span", "lab", why, b);
+      b.addEventListener("mousedown", e => e.preventDefault()); b.addEventListener("click", () => { sIn.value = ex; runSearch(false); });
+    }
+    h("div", "srnote", "Ein Treffer kommt zur Auswahl dazu, die Liste bleibt offen, ein zweiter Klick nimmt ihn wieder heraus. Die Jahre rechts sind die Jahre mit Daten; orange heißt, die Kategorie fehlt im letzten Jahr. Auf der Seite: ein Klick auf einen Balken oder eine Tabellenzeile wählt aus, ein zweiter Klick hebt auf; mehrere Auswahlen in derselben Ansicht gelten als „eine davon“, in verschiedenen Ansichten als „alle zugleich“, und jede Ansicht zeigt, was die anderen übrig lassen.", sRes);
+    openRes();
+  }
+  function runSearch(keep) {   // keep: re-run after a pick, preserving the highlighted row and the scroll position
+    const prevActive = active, prevScroll = sRes.scrollTop, raw = sIn.value, pq = parseQuery(raw);
+    hits = []; active = -1; sRes.replaceChildren();
+    if (!raw.trim()) { showHelp(); return; }
+    const bit = kind === "A" ? 1 : 2, found = [];
+    for (const it of ITEMS) {
+      if (!(it.kinds & bit) || (pq.type && it.d !== pq.type) || (pq.code && !codeMatch(pq.code, it.digits))) continue;
+      let score = VIEWS.length - RANK[it.d], marks = null;
+      if (pq.name) {
+        const f = pq.code ? it.nm : it.full, m = fuzzy(pq.name, f.t); if (!m) continue;
+        score += m.score + 10 * pq.name.length / f.t.length; marks = new Set(m.pos.map(p => f.map[p] + (pq.code ? it.off : 0)));
+      }
+      found.push({ it, score, marks });
+    }
+    found.sort((a, b) => b.score - a.score || RANK[a.it.d] - RANK[b.it.d] || (pq.name ? a.it.label.length - b.it.label.length : (a.it.label < b.it.label ? -1 : a.it.label > b.it.label ? 1 : 0)));
+    // the page says back what it understood
+    const parts = []; if (pq.type) parts.push("nur " + ONE[pq.type]); if (pq.code) parts.push("Nummer " + pq.code); if (pq.name) parts.push("Name: " + pq.name);
+    h("div", "srint", parts.join(" · "), sRes);
+    const counts = {}; for (const f of found) counts[f.it.d] = (counts[f.it.d] || 0) + 1;
+    const shown = found.slice(0, 40), groups = new Map();
+    for (const f of shown) { if (!groups.has(f.it.d)) groups.set(f.it.d, []); groups.get(f.it.d).push(f); }
+    const rest = pq.type ? raw.trim().split(/\s+/).slice(1).join(" ") : raw.trim();   // the query without its type word
+    for (const d of Object.keys(counts).sort((a, b) => RANK[a] - RANK[b])) {   // every type with hits gets a header, even if none of its hits is among the shown
+      const gh = h("button", "grp" + (pq.type ? " lit" : ""), null, sRes); gh.type = "button";
+      h("span", null, `${ONE[d]} (${de(counts[d], 0)})`, gh);
+      h("span", "hint", pq.type ? "nur dieser Typ · Klick hebt das auf" : "Klick: nur " + ONE[d], gh);
+      gh.addEventListener("mousedown", e => e.preventDefault());
+      gh.addEventListener("click", () => { sIn.value = pq.type ? rest : `${ONE[d]} ${rest}`.trim(); runSearch(false); });
+      for (const f of groups.get(d) || []) {
+        const i = hits.length; hits.push(f);
+        const b = h("button", "opt", null, sRes); b.type = "button"; b.setAttribute("role", "option"); b.id = "q-opt-" + i;
+        h("span", "typ", ONE[d], b);
+        const lab = h("span", "lab", null, b), L = f.it.label;
+        if (!f.marks) lab.textContent = L;
+        else {
+          let buf = "", inMark = false;
+          for (let k = 0; k <= L.length; k++) {
+            const mk = k < L.length && f.marks.has(k);
+            if (k === L.length || mk !== inMark) { if (buf) { if (inMark) h("mark", null, buf, lab); else lab.appendChild(document.createTextNode(buf)); } buf = ""; inMark = mk; }
+            if (k < L.length) buf += L[k];
+          }
+        }
+        const tail = h("span", "tail", null, b), sp = spanOf(d, f.it.key);
+        if (sp) h("span", "yrs" + (sp[1] < N - 1 ? " ended" : ""), spanText(sp), tail);
+        if (filters[d].has(f.it.key)) { b.classList.add("sel"); h("span", "on", "ausgewählt", tail); }
+        b.addEventListener("mousedown", e => e.preventDefault());   // keep the focus in the input
+        b.addEventListener("click", () => pick(i));
+      }
+    }
+    if (!found.length) h("div", "srnote", "Keine Kategorie passt.", sRes);
+    else if (found.length > shown.length) h("div", "srnote", `${de(found.length, 0)} Treffer, die ${shown.length} besten.`, sRes);
+    openRes();
+    if (keep) { if (prevActive >= 0 && prevActive < hits.length) setActive(prevActive); sRes.scrollTop = prevScroll; }
+  }
+  function setActive(i) { active = i; const opts = sRes.querySelectorAll(".opt"); opts.forEach((b, k) => b.classList.toggle("act", k === i)); if (i >= 0 && opts[i]) { sIn.setAttribute("aria-activedescendant", "q-opt-" + i); opts[i].scrollIntoView({ block: "nearest" }); } else sIn.removeAttribute("aria-activedescendant"); }
+  // a pick toggles the category and leaves the list open, so several hits can be taken or removed in a row
+  function pick(i) { const hit = hits[i]; if (!hit) return; toggle(hit.it.d, hit.it.key); runSearch(true); }
+  sIn.addEventListener("input", () => runSearch(false));
+  sIn.addEventListener("focus", () => runSearch(false));
+  sIn.addEventListener("blur", closeSearch);
+  sIn.addEventListener("keydown", e => {
+    if (e.key === "ArrowDown" || e.key === "ArrowUp") { e.preventDefault(); if (hits.length) setActive((active + (e.key === "ArrowDown" ? 1 : -1) + hits.length) % hits.length); }
+    else if (e.key === "Enter") { e.preventDefault(); if (hits.length) pick(active >= 0 ? active : 0); }
+    else if (e.key === "Escape") { sIn.value = ""; closeSearch(); }
+  });
+  sHelp.addEventListener("mousedown", e => e.preventDefault());
+  sHelp.addEventListener("click", () => { sIn.focus(); showHelp(); });
+
+  // ---- load (data and crossfilter are inlined by scripts/build_pages.py) ----
+  try {
+    if (typeof crossfilter !== "function") throw new Error("crossfilter nicht geladen");
+    D = JSON.parse(document.getElementById("data").textContent); Y = D.years; N = Y.length;
+    buildIndex(); buildSearch();
+    document.getElementById("status").remove();
+    applyState(readHash()); render();
+  } catch (e) { document.getElementById("status").textContent = "Daten konnten nicht geladen werden (" + e.message + ")."; }
+})();
+</script>
+</body>
+</html>

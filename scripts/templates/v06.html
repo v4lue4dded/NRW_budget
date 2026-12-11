@@ -52,7 +52,7 @@ svg { display: block; width: 100%; height: auto; font-family: inherit; }
 .segm.lift { filter: brightness(1.12); }
 .hatch rect { pointer-events: none; }
 .legend-table { width: 100%; border-collapse: collapse; font-size: 12px; font-variant-numeric: tabular-nums; table-layout: fixed; }
-.legend-table col.cn { width: 50%; } .legend-table col.cv { width: 22%; } .legend-table col.cs { width: 14%; } .legend-table col.cd { width: 14%; }
+.legend-table col.cn { width: 54%; } .legend-table col.cv { width: 30%; } .legend-table col.cs { width: 16%; }
 .legend-table th, .legend-table td { padding: 4px 6px; border-bottom: 1px solid var(--grid); text-align: right; vertical-align: top; white-space: nowrap; }
 .legend-table td.n { white-space: normal; }
 .legend-table th { color: var(--muted); font-weight: 600; font-size: 11px; letter-spacing: 0.04em; text-transform: uppercase; }
@@ -385,9 +385,9 @@ svg { display: block; width: 100%; height: auto; font-family: inherit; }
     // table of all categories of this view
     h("p", "ct", `Alle ${view.title}, sortiert nach Größe`, right);
     const wrapT = h("div", "tbl-wrap", null, right), tbl = h("table", "legend-table", null, wrapT);
-    const cg = h("colgroup", null, null, tbl); ["cn", "cv", "cs", "cd"].forEach(c => h("col", c, null, cg));
+    const cg = h("colgroup", null, null, tbl); ["cn", "cv", "cs"].forEach(c => h("col", c, null, cg));
     const thead = tbl.createTHead(), hr = thead.insertRow();
-    [["", "n"], [`${yl} ${D.editionLabel[yl]}, Mio. €`, ""], ["Anteil", ""], [`zu ${Y[L - 1]}`, ""]].forEach(([t, cls]) => { const th = document.createElement("th"); th.textContent = t; th.className = cls; hr.appendChild(th); });
+    [["", "n"], [`${yl} ${D.editionLabel[yl]}`, ""], ["Anteil", ""]].forEach(([t, cls]) => { const th = document.createElement("th"); th.textContent = t; th.className = cls; hr.appendChild(th); });
     const tb = tbl.createTBody(); const Ul = unitFor(Math.max(1, ...cats.map(c => Math.abs(c.vals[L] || 0))));
     const sorted = [...cats].sort((a, b) => Math.abs(b.vals[L] || 0) - Math.abs(a.vals[L] || 0));
     const addRows = (from, to) => sorted.slice(from, to).forEach(c => {
@@ -397,16 +397,15 @@ svg { display: block; width: 100%; height: auto; font-family: inherit; }
       const cd = h("span", "code", catCode(d, c.code)); if (cd.textContent) tdn.appendChild(cd);
       h("span", "nm", catLabel(d, c.code, yl), tdn);
       const v = c.vals[L], v2 = c.vals[L - 1];
-      const td1 = tr.insertCell(); td1.textContent = v === null ? "–" : fmtU(v, Ul); if (v < 0) td1.className = "neg";
+      const td1 = tr.insertCell(); td1.textContent = v === null ? "–" : fmtU(v, Ul) + " " + Ul.u; if (v < 0) td1.className = "neg";
       tr.insertCell().textContent = v === null || !total ? "" : pct(100 * v / total);
-      const td3 = tr.insertCell(); td3.textContent = v === null ? "" : v2 === null ? "neu" : v2 === 0 ? "" : signed(100 * (v / v2 - 1), pct); if (v2 && v < v2) td3.className = "neg";
       tr.addEventListener("click", () => toggle(d, c.code)); tr.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); toggle(d, c.code); } });
       tr.addEventListener("mouseenter", () => onHover(c.code)); tr.addEventListener("mouseleave", () => onHover(null));
       if (sel.has(c.code)) tr.classList.add("sel");
     });
     addRows(0, TABLE_ROWS);
     if (sorted.length > TABLE_ROWS) { const b = h("button", "more", `Alle ${sorted.length} ${view.title} anzeigen (bisher ${TABLE_ROWS})`, right); b.type = "button"; b.addEventListener("click", () => { addRows(TABLE_ROWS, sorted.length); b.remove(); }); }
-    const tf = tbl.createTFoot().insertRow(); tf.insertCell().textContent = "Summe"; tf.cells[0].className = "n"; tf.insertCell().textContent = fmtU(total, Ul) + " " + Ul.u; tf.insertCell().textContent = "100 %"; tf.insertCell().textContent = totalP ? signed(100 * (total / totalP - 1), pct) : "";
+    const tf = tbl.createTFoot().insertRow(); tf.insertCell().textContent = "Summe"; tf.cells[0].className = "n"; tf.insertCell().textContent = fmtU(total, Ul) + " " + Ul.u; tf.insertCell().textContent = "100 %";
     if (sel.size) card.querySelectorAll(".segm").forEach(r => r.classList.toggle("dimsel", !sel.has(r.dataset.code)));
     return card;
   }

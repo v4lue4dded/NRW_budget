@@ -2,7 +2,7 @@
 
 Archive of the official state budgets of North Rhine-Westphalia (*Haushaltspläne des Landes NRW*),
 2002 to the 2027 draft, with a combined CSV of all Rohdaten 2013–2027, name tables, and a static
-explorer site. As of December 2026 the site has six pages (see Explorer versions), each a single HTML
+explorer site. As of December 2026 the site has seven pages (see Explorer versions), each a single HTML
 file that works without a server.
 
 ## Goal
@@ -28,8 +28,8 @@ of the Global Burden of Disease data built with the same intent.
 | `data/haushaltsplan_rohdaten_2013-2027.csv` | All 30 Rohdaten sheets stacked, zero-padded codes, one row per edition and Titel |
 | `data/code_lists/` | `kapitel_names.csv` per year with a `source` column, `kapitel_names_overrides.csv` for hand-checked names, `titelgruppe_names.csv` from the 2026 PDF, `hauptgruppen.csv` and `hauptfunktionen.csv` from the plan's overview tables |
 | `data/explorer_data.json` | One record per Titel (codes, Funktion, latest name, a value per year, null where absent) plus all name tables; built from the CSV, inlined into the explorer pages |
-| `scripts/` | Crawler, downloader, PDF merger, CSV combiner, name scrapers, `build_explorer_data.py`, `build_pages.py`, `templates/v02..v06.html` (the explorer sources), `vendor/` (crossfilter2 with its licence), `build_chart.py` with its inputs for v01 |
-| `docs/` | GitHub Pages root, all generated: `index.html` lists the versions, `v01.html` to `v06.html` are self-contained pages. Live at https://v4lue4dded.github.io/NRW_budget/ |
+| `scripts/` | Crawler, downloader, PDF merger, CSV combiner, name scrapers, `build_explorer_data.py`, `build_pages.py`, `templates/v02..v07.html` (the explorer sources), `vendor/` (crossfilter2 with its licence), `build_chart.py` with its inputs for v01 |
+| `docs/` | GitHub Pages root, all generated: `index.html` lists the versions, `v01.html` to `v07.html` are self-contained pages. Live at https://v4lue4dded.github.io/NRW_budget/ |
 | `GBD_TAKEAWAYS.md` | Design playbook, distilled from the sibling GBD explorer |
 
 ## Getting started
@@ -60,7 +60,7 @@ python3 scripts/combine_rohdaten.py                                # -> data/hau
 python3 scripts/scrape_kapitel_names.py                            # -> data/code_lists/kapitel_names.csv
 python3 scripts/extract_titelgruppe_names.py data/haushaltsplan/2026/HHP-2026-Gesamtdokument.pdf 2026
 python3 scripts/build_explorer_data.py                             # -> data/explorer_data.json, checked against the CSV totals
-python3 scripts/build_pages.py                                     # -> docs/v02.html to v06.html, data and crossfilter inlined
+python3 scripts/build_pages.py                                     # -> docs/v02.html to v07.html, data and crossfilter inlined
 python3 scripts/build_chart.py scripts/chart_data.json scripts/palette_final.json docs/v01.html
 ```
 
@@ -108,6 +108,7 @@ Each version is a copy of the previous template with one idea changed; all stay 
 | v04 | v03's page on crossfilter: every view is a filter, clicks toggle, selections combine, every view shows what the others leave; Hauptgruppe and Hauptfunktion views added |
 | v05 | Search over every category (subsequence matching); change charts behind a per-section toggle, closed by default |
 | v06 | Strict search grammar `[Typwort] [Nummer] [Name]`, hits grouped by type, years with data per hit, clickable examples on an empty field |
+| v07 | Colour system: Kapitel, Titelgruppen and Titel only in shades of their Einzelplan's colour, no grey tail; Hauptgruppen and Hauptfunktionen on their own categorical palette |
 
 ## Decisions
 
@@ -119,7 +120,13 @@ contract read by pipeline and page, hard assertions instead of silent fixes.
 - Downloaded files keep the portal's names, including the uppercase `.PDF` of 2003–2006, for traceability.
 - Per-Kapitel PDFs are merged into one bookmarked PDF only where no official full PDF exists.
 - Colour follows the code, never the rank, wherever a reader can learn it: Einzelpläne by policy family with grey
-  for non-ministries, Hauptgruppen and Hauptfunktionen by digit. Below that, categories are coloured by size.
+  for non-ministries. Up to v06 lower levels and Querschnitte used one categorical palette by size or digit. From v07
+  every drawn Kapitel, Titelgruppe and Titel wears a shade of its Einzelplan's colour, fixed per category by its rank
+  within the Einzelplan (twelve steps alternating lighter and darker so stacked neighbours differ, then a desaturated
+  second round); the sub-pixel rest is folded per Einzelplan in a muted shade, so no grey remains below Ebene 1. The
+  Querschnitte use their own nine-colour categorical palette (the dataviz reference palette plus a validated teal),
+  by code, Hauptfunktionen forwards and Hauptgruppen backwards so the two views do not look alike; HF 9, which has
+  no name, stays grey.
 - Tail rule for long levels: the twelve largest categories get colours, every further category that reaches 0.1 %
   of a bar in some year is its own grey segment, only the sub-pixel rest is folded into "Übrige"; tables list all.
 - Every amount in Mio. €, every selection in the URL hash, every page self-contained with the data inlined
